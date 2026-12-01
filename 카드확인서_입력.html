@@ -236,7 +236,9 @@ async function init() {
     holderName = data.holder;
     period = data.period;
     txList = data.transactions || [];
-    if (data.submitted) { showAlreadyDone(); return; }
+    // submitted여도 미작성 항목이 있으면 계속 작성 가능
+    const hasUnfilled = txList.some(t => !t.cat);
+    if (data.submitted && !hasUnfilled) { showAlreadyDone(); return; }
     renderInputScreen();
   } catch (e) {
     console.error(e);
