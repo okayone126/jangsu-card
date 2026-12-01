@@ -80,7 +80,7 @@
     transition: border-color 0.2s;
   }
   .tx-card.done { border-color: var(--green); }
-  .tx-card.done .tx-head { opacity: 0.7; }
+  .tx-card.done .tx-head { opacity: 1; }
 
   .tx-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
   .tx-date { font-size: 11px; color: var(--gray-4); }
@@ -92,7 +92,9 @@
     font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600;
   }
   .tx-card.done .done-badge { display: inline-block; }
-  .tx-card.done .form-row { display: none; }
+  .tx-card.done .form-row { display: flex; }
+  .tx-card.done .form-group select,
+  .tx-card.done .form-group input { background: var(--green-light); border-color: var(--green); color: var(--text); }
 
   .form-row { display: flex; flex-direction: column; gap: 8px; }
   .form-group { display: flex; flex-direction: column; gap: 4px; }
@@ -327,7 +329,6 @@ function renderTxList() {
           <input type="text" id="attendees-${i}" value="${tx.attendees||''}" placeholder="예) 홍길동 외 3명" oninput="autoSave(${i})">
         </div>
       </div>
-      ${isDone ? `<button class="btn-edit" onclick="editTx(${i})">✏️ 수정하기</button>` : ''}
     `;
     container.appendChild(card);
   });
@@ -379,14 +380,6 @@ async function saveTx(i) {
   const hasFocus = card.contains(document.activeElement);
   if (cat && !hasFocus) {
     card.className = 'tx-card done';
-    const existEdit = card.querySelector('.btn-edit');
-    if (!existEdit) {
-      const editBtn = document.createElement('button');
-      editBtn.className = 'btn-edit';
-      editBtn.textContent = '✏️ 수정하기';
-      editBtn.onclick = () => editTx(i);
-      card.appendChild(editBtn);
-    }
   } else if (!cat) {
     card.className = 'tx-card';
   }
