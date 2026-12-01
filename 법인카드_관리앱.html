@@ -1,0 +1,3264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>법인카드 관리 · 장수플랜트</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+  const _fbApp = firebase.initializeApp({
+    apiKey: "AIzaSyC6EgtWDdMLTU_KEahZdQfY7QfpgLroBnY",
+    authDomain: "jangsu-card.firebaseapp.com",
+    projectId: "jangsu-card",
+    appId: "1:301336870711:web:2b4febc806c3eb723964b2"
+  });
+  const _db = firebase.firestore(_fbApp);
+</script>
+<style>
+  :root {
+    --navy: #1B2A4A;
+    --navy-mid: #2E4270;
+    --navy-light: #EEF2FA;
+    --accent: #E8650A;
+    --accent-light: #FDF0E8;
+    --gray-1: #F7F8FA;
+    --gray-2: #E8ECF2;
+    --gray-3: #B0BAC8;
+    --gray-4: #6B7A92;
+    --text: #1A2035;
+    --white: #FFFFFF;
+    --green: #1A8A5A;
+    --green-light: #E8F7F1;
+    --red: #C0392B;
+    --red-light: #FDEDEB;
+    --yellow: #F5A623;
+    --yellow-light: #FEF9EC;
+    --border: #D8DFE8;
+    --radius: 8px;
+    --shadow: 0 2px 8px rgba(27,42,74,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; background: var(--gray-1); color: var(--text); font-size: 13px; }
+
+  /* ── 헤더 ── */
+  header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+  header .logo { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+  header .logo span { color: var(--accent); }
+  header .sub { font-size: 11px; color: var(--gray-3); margin-top: 2px; }
+
+  /* ── 탭 ── */
+  .tabs {
+    display: flex;
+    background: var(--navy-mid);
+    padding: 0 28px;
+    gap: 4px;
+  }
+  .tab-btn {
+    padding: 10px 20px;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.6);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .tab-btn:hover { color: rgba(255,255,255,0.9); }
+  .tab-btn.active { color: var(--white); border-bottom-color: var(--accent); }
+
+  /* ── 컨텐츠 ── */
+  .tab-panel { display: none; padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+  .tab-panel.active { display: block; }
+
+  /* ── 섹션 카드 ── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .card-head {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-head h3 { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 20px; }
+
+  /* ── 버튼 ── */
+  .btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--navy); color: var(--white); }
+  .btn-primary:hover { background: var(--navy-mid); }
+  .btn-accent { background: var(--accent); color: var(--white); }
+  .btn-accent:hover { background: #c7560a; }
+  .btn-ghost { background: var(--gray-2); color: var(--text); }
+  .btn-ghost:hover { background: var(--gray-3); }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-danger { background: var(--red-light); color: var(--red); }
+  .btn-danger:hover { background: #f5b7b1; }
+
+  /* ── 테이블 ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    background: var(--navy-light);
+    color: var(--navy);
+    font-weight: 700;
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--gray-2); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--navy-light); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+
+  /* ── 배지 ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-blue { background: var(--navy-light); color: var(--navy-mid); }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-yellow { background: var(--yellow-light); color: #9a6800; }
+  .badge-gray { background: var(--gray-2); color: var(--gray-4); }
+  .badge-orange { background: var(--accent-light); color: var(--accent); }
+
+  /* ── 폼 ── */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--gray-4); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--white);
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: var(--navy-mid);
+    box-shadow: 0 0 0 3px rgba(46,66,112,0.1);
+  }
+
+  /* ── 요약 카드 ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-card .label { font-size: 10px; font-weight: 700; color: var(--gray-4); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-card .value { font-size: 22px; font-weight: 800; color: var(--navy); }
+  .stat-card .sub { font-size: 11px; color: var(--gray-4); margin-top: 3px; }
+
+  /* ── 업로드 존 ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 36px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--gray-1);
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--navy-mid); background: var(--navy-light); }
+  .upload-zone .icon { font-size: 32px; margin-bottom: 10px; }
+  .upload-zone .title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .upload-zone .hint { font-size: 11px; color: var(--gray-4); }
+
+  /* ── 필터 바 ── */
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .filter-bar input, .filter-bar select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    background: var(--white);
+  }
+
+  /* ── 항목별 색상 ── */
+  .cat-식대 { color: #7B5B00; background: #FFF8E1; }
+  .cat-차량유지비 { color: #1a5276; background: #EBF5FB; }
+  .cat-유류비 { color: #1a5276; background: #DDEEFF; }
+  .cat-주차비 { color: #4a235a; background: #E8EAF6; }
+  .cat-자재 { color: #1a6b3a; background: #E8F5EC; }
+  .cat-기타경비 { color: #7b2d00; background: #FBE9E7; }
+
+  /* ── 모달 ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: 12px; padding: 28px; width: 520px; max-width: 95vw; box-shadow: 0 8px 40px rgba(0,0,0,0.2); }
+  .modal h3 { font-size: 16px; font-weight: 700; color: var(--navy); margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ── 이력 타임라인 ── */
+  .timeline { padding: 8px 0; }
+  .tl-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--gray-2); }
+  .tl-item:last-child { border-bottom: none; }
+  .tl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--navy-mid); margin-top: 5px; flex-shrink: 0; }
+  .tl-content { flex: 1; font-size: 12px; }
+  .tl-date { font-size: 10px; color: var(--gray-4); margin-top: 2px; }
+
+  /* ── 분석 결과 그리드 ── */
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .result-grid { grid-template-columns: 1fr; } }
+
+  .empty { text-align: center; padding: 40px; color: var(--gray-3); font-size: 13px; }
+
+  .inline-select { color: var(--text); transition: border-color 0.15s; }
+  .inline-select:hover { border-color: var(--navy-mid); }
+  .inline-select:focus { outline: none; border-color: var(--navy-mid); box-shadow: 0 0 0 2px rgba(46,66,112,0.12); }
+
+  /* ── 현장 구분 색상 ── */
+  .site-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--navy-light);
+    color: var(--navy-mid);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media print {
+    header, .tabs, #tab-cards, #tab-analysis, #tab-sites,
+    .card-head button, .filter-bar, select, input,
+    #rpt-mode, #rpt-month, #rpt-site, #rpt-holder { display: none !important; }
+    #tab-report { display: block !important; padding: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+    .card-head { background: #1B2A4A !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .card-head h3 { color: white !important; }
+    body { background: white !important; }
+    .stat-grid { display: grid !important; }
+    .stat-card { border: 1px solid #ddd !important; }
+    .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td, th { font-size: 11px !important; }
+    .site-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 15mm; size: A4; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">장수플랜트 <span>·</span> 법인카드 관리</div>
+    <div class="sub">Card Management System</div>
+  </div>
+  <div style="font-size:11px;color:var(--gray-3);" id="last-updated"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('cards')">📋 카드 관리</button>
+  <button class="tab-btn" onclick="switchTab('dashboard')">🏠 대시보드</button>
+  <button class="tab-btn" onclick="switchTab('analysis')">📊 명세서 분석</button>
+  <button class="tab-btn" onclick="switchTab('report')">📑 보고서</button>
+  <button class="tab-btn" onclick="switchTab('confirm')">📨 확인서 내보내기</button>
+  <button class="tab-btn" onclick="switchTab('sites')">🏗️ 현장 · 담당자</button>
+</div>
+
+<!-- ══════════════════ TAB 1: 카드 관리 ══════════════════ -->
+<div class="tab-panel active" id="tab-cards">
+
+  <div class="stat-grid" id="card-stats"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3>법인카드 목록</h3>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="exportCards()">⬇ 엑셀 내보내기</button>
+        <button class="btn btn-accent btn-sm" onclick="openCardModal()">+ 카드 추가</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="filter-bar">
+        <input type="text" id="card-search" placeholder="이름, 카드번호 검색..." oninput="renderCards()" style="width:200px;">
+        <select id="card-filter-type" onchange="renderCards()">
+          <option value="">전체 종류</option>
+          <option value="일반">일반</option>
+          <option value="주유전용">주유전용</option>
+        </select>
+        <select id="card-filter-bank" onchange="renderCards()">
+          <option value="">전체 카드사</option>
+          <option value="기업">기업은행</option>
+          <option value="우리">우리은행</option>
+        </select>
+        <select id="card-filter-status" onchange="renderCards()">
+          <option value="">전체 상태</option>
+          <option value="사용중">사용중</option>
+          <option value="보관">사무실 보관</option>
+          <option value="정지">정지</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="setCardSort('id')" style="cursor:pointer;user-select:none;" title="번호순 정렬">No <span id="sort-icon-id"></span></th>
+              <th onclick="setCardSort('holder')" style="cursor:pointer;user-select:none;" title="가나다순 정렬">소지자 <span id="sort-icon-holder"></span></th>
+              <th>카드번호</th>
+              <th>카드사</th>
+              <th>종류</th>
+              <th>현장</th>
+              <th onclick="setCardSort('status')" style="cursor:pointer;user-select:none;" title="상태순 정렬">상태 <span id="sort-icon-status">▲</span></th>
+              <th>전 소지자</th>
+              <th>메모</th>
+              <th class="center">최신 데이터</th>
+              <th class="center">이력</th>
+              <th class="center">수정</th>
+            </tr>
+          </thead>
+          <tbody id="card-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB 대시보드 ══════════════════ -->
+<div class="tab-panel" id="tab-dashboard">
+  <div id="dashboard-body">
+    <div class="card"><div class="card-body"><div class="empty">명세서를 먼저 업로드해주세요.</div></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB 2: 명세서 분석 ══════════════════ -->
+<div class="tab-panel" id="tab-analysis">
+
+  <!-- 업로드 + 누적 현황 -->
+  <div style="display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start;">
+
+    <!-- 왼쪽: 업로드 -->
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>명세서 추가</h3></div>
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>카드 소지자</label>
+            <select id="upload-holder"><option value="">-- 선택 --</option></select>
+          </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>현장 고정 (소장 카드)</label>
+            <select id="upload-site"><option value="">자동 판별 (PM 카드)</option></select>
+          </div>
+          <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+               ondragover="event.preventDefault();this.classList.add('drag')"
+               ondragleave="this.classList.remove('drag')"
+               ondrop="handleDrop(event)">
+            <div class="icon">📂</div>
+            <div class="title">파일 드래그 또는 클릭</div>
+            <div class="hint">기업은행 카드이용내역 엑셀</div>
+          </div>
+          <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleFile(this.files[0])">
+          <div id="upload-log" style="margin-top:12px;font-size:11px;color:var(--gray-4);"></div>
+
+          <!-- 회신파일 업로드 -->
+          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
+            <div style="font-size:11px;font-weight:700;color:var(--navy);margin-bottom:6px;">📩 회신파일 업로드</div>
+            <div style="font-size:11px;color:var(--gray-4);margin-bottom:10px;line-height:1.6;">
+              소지자가 작성해서 회신한 확인서 엑셀을 올리면<br>
+              현장명·항목·사용목적·참석자가 자동으로 반영돼요.
+            </div>
+            <div class="upload-zone" style="padding:14px;" onclick="document.getElementById('reply-file-input').click()"
+                 ondragover="event.preventDefault();this.classList.add('drag')"
+                 ondragleave="this.classList.remove('drag')"
+                 ondrop="handleReplyDrop(event)">
+              <div class="icon" style="font-size:20px;">📨</div>
+              <div class="title" style="font-size:12px;">회신파일 드래그 또는 클릭</div>
+              <div class="hint">소지자가 작성하여 회신한 확인서 엑셀</div>
+            </div>
+            <input type="file" id="reply-file-input" accept=".xlsx,.xls" style="display:none" onchange="handleReplyFile(this.files[0])">
+            <div id="reply-upload-log" style="margin-top:10px;font-size:11px;color:var(--gray-4);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 업로드된 파일 목록 -->
+      <div class="card" style="margin-top:0;">
+        <div class="card-head">
+          <h3>업로드 내역</h3>
+          <button class="btn btn-sm" style="background:var(--blue);color:#fff;" onclick="importTxData()">📥 데이터 가져오기</button>
+          <button class="btn btn-sm" style="background:#6c757d;color:#fff;" onclick="archiveMonth()">📦 월별 아카이브</button>
+          <button class="btn btn-danger btn-sm" onclick="clearAllTx()">전체 초기화</button>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div id="upload-list" style="max-height:220px;overflow-y:auto;">
+            <div class="empty">아직 업로드된 파일이 없습니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 조건부 삭제 -->
+      <div class="card" style="margin-top:0;">
+        <div class="card-head"><h3>소지자·기간별 삭제</h3></div>
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>소지자</label>
+            <select id="del-holder"><option value="">-- 선택 --</option></select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+            <div class="form-group">
+              <label>시작월</label>
+              <select id="del-from"><option value="">--</option></select>
+            </div>
+            <div class="form-group">
+              <label>종료월</label>
+              <select id="del-to"><option value="">--</option></select>
+            </div>
+          </div>
+          <button class="btn btn-danger btn-sm" style="width:100%;" onclick="deleteByHolderPeriod()">🗑 선택 조건 삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 누적 집계 -->
+    <div>
+      <div class="stat-grid" id="analysis-stats" style="margin-bottom:16px;"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>누적 집계</h3>
+          <div style="display:flex;gap:8px;">
+            <select id="filter-holder-view" onchange="refreshView()" style="font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;">
+              <option value="">전체 소지자</option>
+            </select>
+            <select id="filter-site-view" onchange="refreshView()" style="font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;">
+              <option value="">전체 현장</option>
+            </select>
+            <select id="filter-month-view" onchange="refreshView()" style="font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;">
+              <option value="">전체 기간</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="exportAnalysis()">⬇ 엑셀</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="result-grid">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:10px;">항목별 집계</div>
+              <table>
+                <thead><tr><th>항목</th><th class="num">금액</th><th class="num">건수</th></tr></thead>
+                <tbody id="cat-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="margin-top:20px;">
+            <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:10px;">전체 거래 내역</div>
+            <div class="filter-bar">
+              <input type="text" id="tx-search" placeholder="소지자·가맹점 검색..." oninput="filterTx()" style="width:190px;">
+              <select id="tx-cat" onchange="filterTx()">
+                <option value="">전체 항목</option>
+                <option value="식대">식대</option>
+                <option value="유류비">유류비</option>
+                <option value="주차비">주차비</option>
+                <option value="자재">자재</option>
+                <option value="기타경비">기타경비</option>
+              </select>
+              <span id="tx-filter-count" style="font-size:11px;color:var(--gray-4);margin-left:4px;"></span>
+              <div style="flex:1;"></div>
+              <select id="bulk-cat-select" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;">
+                <option value="">항목 일괄변경 →</option>
+                <option value="식대">식대</option>
+                <option value="유류비">유류비</option>
+                <option value="주차비">주차비</option>
+                <option value="자재">자재</option>
+                <option value="기타경비">기타경비</option>
+              </select>
+              <select id="bulk-site-select" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;max-width:140px;">
+                <option value="">현장 일괄변경 →</option>
+                <option value="__미확인__">미확인</option>
+              </select>
+              <button class="btn btn-accent btn-sm" onclick="applyBulkChange()">✓ 검색결과 일괄 적용</button>
+            </div>
+            <div class="tbl-wrap" style="max-height:400px;overflow-y:auto;">
+              <table>
+                <thead><tr><th>날짜</th><th>소지자</th><th>가맹점</th><th>항목</th><th>현장</th><th>지역(참고)</th><th class="num">금액</th><th>메모</th></tr></thead>
+                <tbody id="tx-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB 3: 보고서 ══════════════════ -->
+<div class="tab-panel" id="tab-report">
+  <div class="card">
+    <div class="card-head">
+      <h3>보고서 설정</h3>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-ghost btn-sm" onclick="reclassifyLegacy()" title="기존 차량유지비 데이터를 유류비/주차비로 재분류">🔁 항목 재분류</button>
+        <button class="btn btn-ghost btn-sm" onclick="renderReport()">🔄 새로고침</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportReport()">⬇ 엑셀</button>
+        <button class="btn btn-accent btn-sm" onclick="printReport()">🖨 PDF 저장</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="form-group">
+          <label>보고 기준</label>
+          <select id="rpt-mode" onchange="renderReport()">
+            <option value="holder">카드 소지자별</option>
+            <option value="site">현장별</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>기간 (월)</label>
+          <select id="rpt-month" onchange="renderReport()">
+            <option value="">전체 기간</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>현장 필터</label>
+          <select id="rpt-site" onchange="renderReport()">
+            <option value="">전체 현장</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>소지자 필터</label>
+          <select id="rpt-holder" onchange="renderReport()">
+            <option value="">전체 소지자</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 보고서 본문 -->
+  <div id="report-body"></div>
+</div>
+
+<!-- ══════════════════ TAB 4: 현장·담당자 ══════════════════ -->
+<!-- ══════════════════ TAB: 확인서 내보내기 ══════════════════ -->
+<div class="tab-panel" id="tab-confirm">
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start;">
+
+    <!-- 왼쪽: 설정 -->
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>📨 확인서 생성 설정</h3></div>
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>카드 소지자</label>
+            <select id="cf-holder" onchange="previewConfirm()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;">
+              <option value="">-- 소지자 선택 --</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>시작월</label>
+              <select id="cf-from" onchange="previewConfirm()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px;">
+                <option value="">--</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>종료월</label>
+              <select id="cf-to" onchange="previewConfirm()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px;">
+                <option value="">--</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 미리보기 요약 -->
+          <div id="cf-summary" style="background:var(--navy-light);border-radius:6px;padding:12px;margin-bottom:14px;font-size:12px;color:var(--navy);display:none;">
+            <div id="cf-summary-text"></div>
+          </div>
+
+          <button class="btn btn-accent" style="width:100%;padding:12px;font-size:14px;font-weight:700;" onclick="exportConfirmXlsx()">
+            ⬇ 확인서 엑셀 생성
+          </button>
+          <div style="font-size:11px;color:var(--gray-4);margin-top:8px;text-align:center;">
+            생성된 파일을 카카오톡·이메일로 소지자에게 발송하세요.
+          </div>
+
+          <!-- 웹 링크 발송 -->
+          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
+            <div style="font-size:11px;font-weight:700;color:var(--navy);margin-bottom:8px;">
+              🔗 소지자 웹 링크 발송
+            </div>
+            <div style="font-size:11px;color:var(--gray-4);margin-bottom:10px;line-height:1.6;">
+              소지자가 직접 항목·현장·목적을 온라인 입력합니다.
+            </div>
+            <button class="btn" style="width:100%;padding:10px;font-size:12px;font-weight:600;background:var(--navy);color:#fff;"
+              onclick="fbSendLink()">
+              📤 선택 소지자 링크 준비
+            </button>
+            <div id="fb-link-result" style="margin-top:8px;display:none;">
+              <div style="font-size:11px;color:var(--navy);font-weight:700;margin-bottom:4px;">아래 링크를 카카오톡으로 보내세요:</div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input id="fb-link-url" readonly style="flex:1;font-size:11px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;background:var(--gray-1);">
+                <button class="btn btn-sm" style="background:var(--accent);color:#fff;" onclick="fbCopyLink()">복사</button>
+              </div>
+              <div id="fb-link-copied" style="font-size:11px;color:var(--green);margin-top:4px;display:none;">✓ 복사됐습니다!</div>
+            </div>
+          </div>
+
+          <!-- Claude 요청 버튼 -->
+          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
+            <div style="font-size:11px;font-weight:700;color:var(--navy);margin-bottom:8px;">
+              📎 드롭다운 포함 고품질 확인서 (Claude 활용)
+            </div>
+            <div style="font-size:11px;color:var(--gray-4);margin-bottom:10px;line-height:1.6;">
+              은행 파일 + 아래 문구를 Claude 채팅에 붙여넣으면<br>
+              드롭다운이 완벽하게 작동하는 엑셀을 바로 받을 수 있어요.
+            </div>
+            <button class="btn btn-ghost" style="width:100%;padding:10px;font-size:12px;font-weight:600;"
+              onclick="copyClaudeRequest()">
+              📋 Claude 요청 문구 복사
+            </button>
+            <div id="copy-result" style="font-size:11px;color:var(--green);margin-top:6px;text-align:center;display:none;">
+              ✓ 복사됐어요! Claude 채팅창에 붙여넣고 은행 파일도 함께 첨부하세요.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 안내 -->
+      <div class="card" style="margin-top:0;">
+        <div class="card-head"><h3>📋 사용 방법</h3></div>
+        <div class="card-body" style="font-size:12px;line-height:1.8;color:var(--gray-4);">
+          <div style="margin-bottom:4px;font-weight:700;color:var(--navy);">방법 A — 앱에서 바로 생성</div>
+          <div style="margin-bottom:6px;padding-left:8px;">명세서 업로드 → 소지자·기간 선택 → ⬇ 엑셀 생성<br><span style="color:#C0392B;font-size:11px;">※ 드롭다운 미지원</span></div>
+          <hr style="margin:8px 0;border-color:var(--border);">
+          <div style="margin-bottom:4px;font-weight:700;color:var(--navy);">방법 B — Claude로 고품질 생성</div>
+          <div style="padding-left:8px;">
+            <div>① 위 <strong>📋 요청 문구 복사</strong> 클릭</div>
+            <div>② Claude 채팅창에 붙여넣기</div>
+            <div>③ 은행 파일 첨부 후 전송</div>
+            <div>④ 드롭다운 완벽한 엑셀 수령</div>
+          </div>
+          <hr style="margin:8px 0;border-color:var(--border);">
+          <div style="font-size:11px;color:#C0392B;">
+            ⚠ 명세서를 먼저 업로드해야 소지자 목록이 나타납니다.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 미리보기 + Firebase -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="card-head"><h3>미리보기</h3>
+          <span id="cf-preview-count" style="font-size:12px;color:var(--gray-4);"></span>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="tbl-wrap" style="max-height:400px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:40px;">No</th>
+                  <th>날짜</th>
+                  <th>가맹점명</th>
+                  <th class="num">금액</th>
+                  <th style="background:#FFF9C4;color:var(--navy);">항목(자동)</th>
+                  <th style="background:#FFF9C4;color:var(--navy);">현장명 ★</th>
+                  <th style="background:#FFF9C4;color:var(--navy);">사용목적 ★</th>
+                  <th style="background:#FFF9C4;color:var(--navy);">참석자</th>
+                </tr>
+              </thead>
+              <tbody id="cf-preview-tbody">
+                <tr><td colspan="8" class="empty">소지자와 기간을 선택하면 미리보기가 표시됩니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Firebase 확인 데이터 ── -->
+      <div class="card">
+        <div class="card-head">
+          <h3>🔗 소지자 입력 현황 (Firebase)</h3>
+          <button class="btn btn-sm" style="background:var(--navy);color:#fff;" onclick="fbLoadAll()">🔄 불러오기</button>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div id="fb-status" style="padding:12px;font-size:12px;color:var(--gray-4);text-align:center;">
+            위 버튼을 눌러 소지자 입력 현황을 불러오세요.
+          </div>
+          <div id="fb-list" style="display:none;">
+            <div class="tbl-wrap" style="max-height:320px;overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>소지자</th>
+                    <th>기간ID</th>
+                    <th class="center">건수</th>
+                    <th class="center">제출</th>
+                    <th class="center">관리</th>
+                  </tr>
+                </thead>
+                <tbody id="fb-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Firebase 수정 모달 ── -->
+<div class="modal-overlay" id="fb-edit-modal" style="display:none;" onclick="if(event.target===this)closeFbEditModal()">
+  <div class="modal" style="max-width:860px;width:95vw;">
+    <h3 id="fb-edit-title">확인 데이터 수정</h3>
+    <div style="font-size:12px;color:var(--gray-4);margin-bottom:12px;">
+      소지자가 입력한 항목·현장·목적·참석자를 수정하고 저장합니다.
+    </div>
+    <div class="tbl-wrap" style="max-height:420px;overflow-y:auto;margin-bottom:16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>날짜</th>
+            <th>가맹점명</th>
+            <th class="num">금액</th>
+            <th style="width:90px;">항목</th>
+            <th style="width:110px;">현장명</th>
+            <th style="width:140px;">사용목적</th>
+            <th style="width:110px;">참석자</th>
+          </tr>
+        </thead>
+        <tbody id="fb-edit-tbody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeFbEditModal()">취소</button>
+      <button class="btn btn-accent" onclick="fbSaveEdit()">💾 저장 및 txData 반영</button>
+    </div>
+  </div>
+</div>
+
+<div class="tab-panel" id="tab-sites">
+  <div class="card">
+    <div class="card-head">
+      <h3>현장 목록</h3>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" style="background:var(--navy);color:#fff;" onclick="fbSyncSites()">☁️ Firebase 동기화</button>
+        <button class="btn btn-accent btn-sm" onclick="openSiteModal()">+ 현장 추가</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>현장명</th>
+              <th>현장 소장</th>
+              <th>PM</th>
+              <th>상태</th>
+              <th>메모</th>
+              <th class="center">수정</th>
+            </tr>
+          </thead>
+          <tbody id="site-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ 모달: 카드 추가/수정 ══════════════════ -->
+<div class="modal-overlay" id="card-modal">
+  <div class="modal">
+    <h3 id="card-modal-title">카드 추가</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>소지자</label><input id="cm-holder" placeholder="이름 입력"></div>
+      <div class="form-group"><label>카드번호</label><input id="cm-number" placeholder="0000-****-****-0000"></div>
+      <div class="form-group"><label>카드사</label>
+        <select id="cm-bank"><option value="기업">기업은행</option><option value="우리">우리은행</option></select>
+      </div>
+      <div class="form-group"><label>종류</label>
+        <select id="cm-type"><option value="일반">일반</option><option value="주유전용">주유전용</option></select>
+      </div>
+      <div class="form-group"><label>상태</label>
+        <select id="cm-status"><option value="사용중">사용중</option><option value="보관">사무실 보관</option><option value="정지">정지</option></select>
+      </div>
+      <div class="form-group"><label>담당 현장</label><input id="cm-site" placeholder="현장명 (소장 카드만)"></div>
+      <div class="form-group"><label>전 소지자</label><input id="cm-prev" placeholder="이전 소지자"></div>
+      <div class="form-group"><label>인수인계일</label><input id="cm-date" type="date"></div>
+    </div>
+    <div class="form-group" style="margin-top:12px;"><label>메모</label><textarea id="cm-memo" rows="2" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px;resize:vertical;"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('card-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveCard()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 이력 모달 -->
+<div class="modal-overlay" id="history-modal">
+  <div class="modal">
+    <h3 id="history-title">인수인계 이력</h3>
+    <div id="history-body"></div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:10px;">이력 추가</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div class="form-group"><label>인수자</label><input id="hl-to" placeholder="이름"></div>
+        <div class="form-group"><label>인수일</label><input id="hl-date" type="date"></div>
+        <div class="form-group"><label>사유</label><input id="hl-reason" placeholder="퇴사·배치전환 등"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('history-modal')">닫기</button>
+      <button class="btn btn-primary" onclick="addHistory()">이력 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 현장 추가 모달 -->
+<div class="modal-overlay" id="site-modal">
+  <div class="modal">
+    <h3>현장 추가/수정</h3>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1"><label>현장명</label><input id="sm-name" placeholder="현장명 입력"></div>
+      <div class="form-group"><label>현장 소장</label><input id="sm-manager" placeholder="소장 이름"></div>
+      <div class="form-group"><label>PM</label><input id="sm-pm" placeholder="PM 이름"></div>
+      <div class="form-group"><label>상태</label>
+        <select id="sm-status"><option value="진행중">진행중</option><option value="완료">완료</option><option value="대기">대기</option></select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:12px;"><label>메모</label><textarea id="sm-memo" rows="2" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px;"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('site-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveSite()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════ 데이터 저장소 (localStorage) ══════════════════
+const STORE = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+// ── 초기 데이터 ──
+const INIT_CARDS = [
+  {id:1, holder:'김은기', number:'4140-0331-4191-7967', prev:'김백환', bank:'기업', type:'일반', status:'사용중', site:'레인보우 로보틱스', memo:'', history:[{from:'김백환', to:'김은기', date:'', reason:'카드 재발급'}]},
+  {id:2, holder:'이주남', number:'4140-0319-9652-3914', prev:'4140-0308-2693-2972', bank:'기업', type:'일반', status:'사용중', site:'새로운교회', memo:'', history:[]},
+  {id:3, holder:'사무실보관', number:'4140-0326-9034-8905', prev:'4140-0313-7764-6938', bank:'기업', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:4, holder:'정석균', number:'4140-0314-3609-9913', prev:'4140-0305-9163-4902', bank:'기업', type:'일반', status:'사용중', site:'새로운교회', memo:'부사장', history:[]},
+  {id:5, holder:'한병용', number:'4140-0332-0327-2954', prev:'4140-0324-0433-3904', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:6, holder:'이상호', number:'5585-0326-3526-2939', prev:'사무실보관', bank:'기업', type:'일반', status:'사용중', site:'', memo:'26.07.22 지급', history:[{from:'사무실보관', to:'이상호', date:'2026-07-22', reason:'신규 지급'}]},
+  {id:7, holder:'사무실보관', number:'5585-0309-4323-0903', prev:'5585-0306-9890-3944', bank:'기업', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:8, holder:'이광원', number:'5585-0327-3929-8912', prev:'5585-0309-4323-2982', bank:'기업', type:'일반', status:'사용중', site:'새로운교회', memo:'부장', history:[]},
+  {id:9, holder:'강성원', number:'6250-0308-1970-0957', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'이사', history:[]},
+  {id:10, holder:'박영근', number:'9430-0324-1266-2987', prev:'9430-0306-9786-8964', bank:'기업', type:'일반', status:'사용중', site:'현대건설 사옥', memo:'', history:[]},
+  {id:11, holder:'최한민', number:'9430-0324-6998-3948', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:12, holder:'김정현', number:'9430-0324-6998-7931', prev:'', bank:'기업', type:'일반', status:'사용중', site:'넷플릭스·송도·남양주', memo:'', history:[]},
+  {id:13, holder:'이용배', number:'9430-0328-6562-5994', prev:'9430-0307-3892-1905', bank:'기업', type:'일반', status:'사용중', site:'', memo:'이사(PM)', history:[]},
+  {id:14, holder:'유상수', number:'9430-0328-6569-6904', prev:'9430-0307-3899-6956', bank:'기업', type:'일반', status:'사용중', site:'', memo:'부장(PM)', history:[]},
+  {id:15, holder:'전상훈', number:'9430-0327-3696-1941', prev:'9430-0307-8464-0946', bank:'기업', type:'일반', status:'사용중', site:'신길동·몽베르', memo:'', history:[]},
+  {id:16, holder:'김진수', number:'9430-0307-9124-9954', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:17, holder:'사무실보관', number:'9430-0327-5186-0937', prev:'이승언', bank:'기업', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:18, holder:'박한수', number:'9430-0326-5197-7948', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:19, holder:'자재', number:'9430-0324-7365-1994', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'자재팀 전용', history:[]},
+  {id:20, holder:'이영규', number:'9430-0321-6947-8942', prev:'9430-0308-9996-5923', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:21, holder:'김진수', number:'9430-0322-2878-1971', prev:'', bank:'기업', type:'주유전용', status:'사용중', site:'', memo:'', history:[]},
+  {id:22, holder:'이영규', number:'9430-0324-8260-7904', prev:'', bank:'기업', type:'주유전용', status:'사용중', site:'', memo:'', history:[]},
+  {id:23, holder:'진운일', number:'9430-0331-5012-9957', prev:'9430-0310-2083-5969', bank:'기업', type:'주유전용', status:'사용중', site:'', memo:'', history:[]},
+  {id:24, holder:'송중근', number:'9430-0325-8293-9983', prev:'', bank:'기업', type:'주유전용', status:'사용중', site:'', memo:'', history:[]},
+  {id:25, holder:'전상훈', number:'9430-0325-7881-6914', prev:'', bank:'기업', type:'주유전용', status:'사용중', site:'', memo:'', history:[]},
+  {id:26, holder:'이경범', number:'9430-0310-2089-5971', prev:'', bank:'기업', type:'주유전용', status:'사용중', site:'', memo:'', history:[]},
+  {id:27, holder:'진운일', number:'9430-0315-1657-4957', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:28, holder:'본사', number:'9430-0315-4557-9969', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:29, holder:'김석주', number:'9430-0315-9503-0913', prev:'오재욱', bank:'기업', type:'일반', status:'사용중', site:'', memo:'5/6 오재욱→김석주 변경', history:[{from:'오재욱', to:'김석주', date:'2026-05-06', reason:'담당 변경'}]},
+  {id:30, holder:'정명균', number:'4140-0320-2320-1904', prev:'9430-0309-0001-5965', bank:'기업', type:'일반', status:'사용중', site:'인천사랑병원', memo:'', history:[]},
+  {id:31, holder:'사무실보관', number:'5585-0323-1846-5940', prev:'9430-0308-8766-4900', bank:'기업', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:32, holder:'전승환', number:'5585-0328-5827-8992', prev:'', bank:'기업', type:'일반', status:'사용중', site:'신길동·몽베르', memo:'', history:[]},
+  {id:33, holder:'조재명', number:'4140-0323-9008-3976', prev:'박덕원', bank:'기업', type:'일반', status:'사용중', site:'새로운교회', memo:'인수인계', history:[{from:'박덕원', to:'이성복', date:'', reason:''},{from:'이성복', to:'조재명', date:'2026-04', reason:'이성복 소장 퇴사'}]},
+  {id:34, holder:'이경범', number:'4140-0323-9008-3984', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+  {id:35, holder:'사무실보관', number:'4140-0324-2332-0973', prev:'박국영', bank:'기업', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:36, holder:'사무실보관', number:'4140-0324-2335-0962', prev:'', bank:'기업', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:37, holder:'대광기건', number:'5585-0328-5933-5999', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'협력업체', history:[]},
+  {id:38, holder:'대광기건', number:'5585-0328-5933-6906', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'협력업체', history:[]},
+  {id:39, holder:'김완순(대광기건)', number:'4140-0322-5682-3986', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'30년 11월 이후', history:[]},
+  {id:40, holder:'한창열(대광기건)', number:'4140-0322-5689-4904', prev:'', bank:'기업', type:'일반', status:'사용중', site:'', memo:'30년 11월 이후', history:[]},
+  {id:41, holder:'한병용', number:'5589-2098-9045-4353', prev:'', bank:'우리', type:'일반', status:'사용중', site:'새로운교회', memo:'', history:[]},
+  {id:42, holder:'사무실보관', number:'5589-2098-9858-6024', prev:'', bank:'우리', type:'일반', status:'정지', site:'', memo:'일시정지', history:[]},
+  {id:43, holder:'사무실보관', number:'5589-2098-9237-5853', prev:'', bank:'우리', type:'일반', status:'보관', site:'', memo:'', history:[]},
+  {id:44, holder:'사장님', number:'4101-2020-0988-3648', prev:'', bank:'우리', type:'일반', status:'사용중', site:'', memo:'', history:[]},
+];
+
+const INIT_SITES = [
+  {id:1, name:'현대건설 사옥', manager:'박영근', pm:'이용배', status:'진행중', memo:'14층·15층'},
+  {id:3, name:'신길동 청년주택', manager:'전승환', pm:'이용배', status:'진행중', memo:''},
+  {id:4, name:'넷플릭스 서울 오피스', manager:'김정현', pm:'이용배', status:'진행중', memo:''},
+  {id:5, name:'레인보우 로보틱스', manager:'김백환', pm:'오재욱', status:'진행중', memo:''},
+  {id:6, name:'송도 잭니클라우스', manager:'김정현', pm:'오재욱', status:'진행중', memo:''},
+  {id:7, name:'비발디 정상휴게소', manager:'김석주', pm:'오재욱', status:'진행중', memo:''},
+  {id:8, name:'대한항공 화물청사', manager:'미정', pm:'오재욱', status:'진행중', memo:''},
+  {id:9, name:'가회동 주택', manager:'미정', pm:'강성원', status:'진행중', memo:''},
+  {id:10, name:'삼성노블카운티', manager:'미정', pm:'강성원', status:'진행중', memo:''},
+  {id:11, name:'강남 세브란스', manager:'미정', pm:'강성원', status:'진행중', memo:''},
+  {id:12, name:'새로운교회', manager:'이주남', pm:'이광원', status:'진행중', memo:'송파구 가든파이브'},
+  {id:13, name:'몽베르CC', manager:'전승환', pm:'이광원', status:'진행중', memo:''},
+  {id:14, name:'남양주 화도', manager:'김정현', pm:'유상수', status:'진행중', memo:''},
+  {id:15, name:'인천사랑병원', manager:'정명균', pm:'유상수', status:'진행중', memo:''},
+  {id:16, name:'본사', manager:'', pm:'', status:'진행중', memo:'본사 사무실 사용분'},
+  {id:17, name:'신사동 514', manager:'', pm:'', status:'진행중', memo:''},
+];
+
+// 사업자번호 → 현장 매핑
+const BIZNO_SITE_MAP = {
+  // 새로운교회 (송파구 가든파이브)
+  '526-49-00331': '새로운교회', // 맛나식당
+  '120-86-07747': '새로운교회', // SK쉴더스_주차료
+  '215-22-28505': '새로운교회', // 행복한밥상
+  '755-28-00666': '새로운교회', // 카페씨클로
+  '113-05-81833': '새로운교회', // 하나종합상사
+  '108-07-88328': '새로운교회', // 청마루감자탕
+  '447-10-02225': '새로운교회', // 지에스25 가든파이브
+  '468-85-00483': '새로운교회', // 현대아울렛 가든파이브
+  '317-26-00311': '새로운교회', // 청정에너지(주유)
+  '124-10-47542': '새로운교회', // 한국마트
+  '118-13-13922': '새로운교회', // 세신전기철물
+};
+
+// 분류 함수
+// 사업자번호 앞 3자리 → 지역 매핑
+const BIZNO_REGION_MAP = {
+  // 서울
+  '101':'종로구', '102':'종로구', '103':'중구', '104':'중구',
+  '105':'용산구', '106':'성동구', '107':'영등포구', '108':'동대문구',
+  '109':'성북구', '110':'서대문구', '111':'마포구', '112':'강서구',
+  '113':'강서구', '114':'구로구', '115':'금천구', '116':'동작구',
+  '117':'관악구', '119':'노원구', '120':'중랑구', '121':'강북구',
+  '122':'도봉구', '123':'은평구', '124':'양천구', '125':'강동구',
+  '126':'송파구', '127':'서초구', '201':'강남구', '202':'강남구',
+  '203':'강남구', '204':'강남구', '205':'강남구', '206':'강남구',
+  '207':'강남구', '208':'강남구', '209':'강남구', '210':'강남구',
+  '211':'강남구', '212':'강남구', '213':'강남구', '214':'강남구',
+  '215':'송파구', '216':'송파구', '217':'송파구',
+  '220':'강남구', '221':'강남구', '222':'강남구',
+  '223':'서초구', '224':'서초구', '225':'서초구',
+  '226':'강동구', '227':'강동구',
+  '228':'성동구', '229':'광진구',
+  '231':'종로구', '232':'중구', '233':'용산구',
+  '234':'성동구', '235':'광진구', '236':'동대문구', '237':'중랑구',
+  '238':'성북구', '239':'강북구', '240':'도봉구', '241':'노원구',
+  '242':'은평구', '243':'서대문구', '244':'마포구',
+  '245':'양천구', '246':'강서구', '247':'구로구', '248':'금천구',
+  '249':'영등포구', '250':'동작구', '251':'관악구',
+  '252':'서초구', '253':'강남구', '254':'송파구', '255':'강동구',
+  // 경기
+  '124':'부천', '125':'수원', '126':'수원', '127':'성남',
+  '128':'안양', '129':'안산', '130':'고양', '131':'용인',
+  '132':'남양주', '133':'화성', '134':'광명', '135':'하남',
+  '136':'의정부', '137':'파주', '138':'평택', '139':'시흥',
+  '141':'양주', '142':'포천', '143':'가평', '144':'연천',
+  '145':'여주', '146':'이천', '147':'양평', '148':'광주',
+  '149':'과천', '150':'의왕', '151':'군포', '152':'안성',
+  '153':'오산', '154':'동두천', '155':'구리',
+  '201':'성남', '202':'성남', '203':'수원', '204':'수원',
+  '205':'안양', '206':'안산', '207':'용인', '208':'고양',
+  '314':'수원', '315':'성남', '316':'의정부', '317':'안양',
+  '318':'안산', '319':'부천', '320':'고양', '321':'남양주',
+  '322':'화성', '323':'평택', '324':'시흥', '325':'김포',
+  '326':'파주', '327':'광주', '328':'양주', '329':'구리',
+  '330':'하남', '331':'용인', '332':'이천', '333':'오산',
+  // 인천
+  '401':'인천중구', '402':'인천동구', '403':'인천남구',
+  '404':'인천연수구', '405':'인천남동구', '406':'인천부평구',
+  '407':'인천계양구', '408':'인천서구', '409':'인천강화',
+  '410':'인천옹진',
+  // 부산
+  '601':'부산중구', '602':'부산서구', '603':'부산동구',
+  '604':'부산영도구', '605':'부산부산진구', '606':'부산동래구',
+  '607':'부산남구', '608':'부산북구', '609':'부산해운대구',
+  // 기타 광역시
+  '501':'대구', '502':'대구', '503':'대구',
+  '401':'광주광역시', '402':'광주광역시',
+  '301':'대전', '302':'대전', '303':'대전',
+  '401':'울산', '402':'울산',
+  '571':'세종',
+  // 강원
+  '221':'춘천', '222':'원주', '223':'강릉',
+  // 충청
+  '301':'청주', '302':'충주', '303':'제천',
+  '331':'천안', '332':'공주', '333':'보령',
+  // 전라
+  '411':'전주', '412':'군산', '413':'익산',
+  '401':'목포', '402':'여수', '403':'순천',
+  // 경상
+  '511':'포항', '512':'경주', '513':'김천',
+  '514':'안동', '515':'구미', '516':'영주',
+  '521':'창원', '522':'진주', '523':'통영',
+  // 제주
+  '616':'제주', '617':'서귀포',
+};
+
+function getBiznoRegion(bizno) {
+  if (!bizno) return '';
+  const prefix = bizno.replace(/-/g,'').slice(0,3);
+  return BIZNO_REGION_MAP[prefix] || '';
+}
+
+function classify(store) {
+  const s = store || '';
+  if (/식당|밥상|탕|토스트|김밥|봉달|호호|다온|육수당|청마루|커피|카페|스타벅스|메가엠지씨|씨클로|지에스25 가든|현대아울렛|찌개|국밥|설렁|갈비|삼겹|치킨|피자|분식|냉면|칼국|순두부|국시|참치|초밥|돈까스|샌드위치|버거|도시락|뚜레쥬르|파리바게|던킨|배스킨|아이스크림/i.test(s)) return '식대';
+  if (/주유|에너지|오일뱅크|주유소|셀프주유|칼텍스|sk에너지|gs칼텍스|현대오일|s-oil|에쓰오일|알뜰주유/i.test(s)) return '유류비';
+  if (/주차|sk쉴더스|아마노|파크|파킹|도시관리공단|케이엠파크|모빌리티/i.test(s)) return '주차비';
+  if (/공구|철물|배관|신행상사|하나종합|세신|창남|볼트|상사|단열|문구|모닝글로리|오피스|다이소/i.test(s)) return '자재';
+  return '기타경비';
+}
+
+// ── 상태 로드 ──
+let cards = STORE.get('cards') || INIT_CARDS;
+let sites = STORE.get('sites') || INIT_SITES;
+// 기존 저장 데이터에 '본사'가 없으면 추가
+if (!sites.some(s => s.name === '본사')) {
+  sites.push({id: Date.now(), name:'본사', manager:'', pm:'', status:'진행중', memo:'본사 사무실 사용분'});
+}
+// 기존 저장 데이터에 '신사동 514'가 없으면 추가
+if (!sites.some(s => s.name === '신사동 514')) {
+  sites.push({id: Date.now()+1, name:'신사동 514', manager:'', pm:'', status:'진행중', memo:''});
+}
+const TX_DEFAULT_20261113 = [{"date":"2026-11-11","store":"디어브레드 운정점","amount":3000,"holder":"이용배","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"우리주유소","amount":50000,"holder":"이용배","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"주식회사 카카오모빌","amount":1750,"holder":"이용배","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"바나타이거 대방역점","amount":4000,"holder":"이용배","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"롯데리아운정한빛점","amount":9600,"holder":"이용배","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"고향옥얼큰순대국 동","amount":11000,"holder":"이용배","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"(주)이랜드월드","amount":4000,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"커피베이 상월곡역점","amount":12700,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"메밀촌","amount":44000,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"커피베이 상월곡역점","amount":15900,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"SK쉴더스_주차료","amount":5500,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"커피손","amount":2500,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"에이치디현대오일뱅크","amount":49815,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"명가김밥","amount":9500,"holder":"오재욱","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"빱스 분식","amount":27000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"고랭(Goreng)","amount":22000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"백암토종순대","amount":33000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"더맛있는족발보쌈 장","amount":40000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"케이에이치에너지(주)","amount":50000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"롯데리아의정부신곡점","amount":11500,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"케이에이치에너지(주)","amount":50000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"메가엠지씨커피 장위","amount":11900,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"뉴첸 상하이 홍콩","amount":34000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"훼미리주유소","amount":50000,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"메가엠지씨커피 장위","amount":12100,"holder":"유상수","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"안동갈비국밥 진천농","amount":49000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"모텔쉬리","amount":135000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"해금청","amount":120000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"경희네김치손만두","amount":8000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"또와반점","amount":26000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"성화기물상사","amount":6000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"고려종합건재","amount":5500,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"농다리보리밥","amount":72000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"고려종합건재","amount":26400,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"태성볼트","amount":24200,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"성일안전산업","amount":165000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"해금청","amount":45000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"해금청","amount":75000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"모텔쉬리","amount":150000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"배관친구","amount":59252,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"농다리보리밥","amount":72000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"고려종합건재","amount":31900,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"고려종합건재","amount":27500,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"파주산업가스","amount":88000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"해금청","amount":61000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"준희식당","amount":10000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"모텔쉬리","amount":150000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"농다리보리밥","amount":72000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"고려종합건재","amount":178700,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"해금청","amount":59000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"모텔쉬리","amount":150000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"한국볼트","amount":33000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"농다리보리밥","amount":84000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"주식회사 진천종합상","amount":8800,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"(주)남한강마트 진천","amount":35500,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"주식회사 진천종합상","amount":58300,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"이안주유소","amount":50000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"농다리보리밥","amount":36000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"모텔쉬리","amount":45000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"해금청","amount":36000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"진천맛집 미돈가","amount":77000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"농다리보리밥","amount":60000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"배관친구","amount":18137,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"모텔쉬리","amount":115000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"해금청","amount":36000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"호묵당","amount":4500,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"벗마을","amount":33000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"고려종합건재","amount":3520,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"배관친구","amount":17318,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"농다리보리밥","amount":72000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"종로김밥카페","amount":4000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"모텔쉬리","amount":105000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"장날순대국밥 진천점","amount":78000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"은행주유소","amount":50000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"고려종합건재","amount":9600,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"배관친구","amount":82091,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"농다리보리밥","amount":60000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"종로김밥카페","amount":5000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"모텔쉬리","amount":115000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"장날순대국밥 진천점","amount":42000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"고려종합건재","amount":42400,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"농다리보리밥","amount":60000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"모텔쉬리","amount":45000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"해금청","amount":36000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"선어도","amount":38000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"농다리보리밥","amount":60000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"주식회사 진천종합상","amount":22000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"에스엠하이플러스 주","amount":50000,"holder":"박영근","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"남양공구마트(주)","amount":58300,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"에이치디현대오일뱅크","amount":80000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"알파파주제일점","amount":26600,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"연담","amount":22000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"남양공구마트(주)","amount":206800,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"연담","amount":22000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"버거킹 파주야당역점","amount":25500,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"알파파주제일점","amount":107500,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"GS25운정점","amount":9500,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"버거킹 파주야당역점","amount":14300,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"버거킹 파주운정점","amount":26200,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"알파파주제일점","amount":17300,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"알파파주제일점","amount":34000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"스시락","amount":38000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"제일안전","amount":5000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"동일건재철물","amount":21000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"맘스터치 야당역점","amount":20300,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"남양공구마트(주)","amount":89650,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"에이치디현대오일뱅크","amount":80000,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-01","store":"버거킹 파주야당역점","amount":20300,"holder":"김은기","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"우리상사","amount":26400,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"동방철물건재","amount":45650,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"이든푸드서비스 강남","amount":66000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"이든푸드서비스 강남","amount":108000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"동방철물건재","amount":15400,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"정짜장","amount":70000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"이든푸드서비스 강남","amount":84000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"현대마트","amount":49430,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"이든푸드서비스 강남","amount":48000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-09","store":"이든푸드서비스 강남","amount":48000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"이든푸드서비스 강남","amount":42000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-05","store":"이든푸드서비스 강남","amount":54000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-04","store":"이든푸드서비스 강남","amount":36000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"이든푸드서비스 강남","amount":36000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"지에스25 성산퍼스트","amount":15000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"우리상사","amount":8800,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"동방철물건재","amount":29700,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"대신정기화물양평동취","amount":8250,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"이든푸드서비스 강남","amount":36000,"holder":"신종호","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-13","store":"육미쭈꾸미","amount":20000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"쏘카","amount":19900,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"쏘카","amount":19900,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"쏘카","amount":19900,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"육미쭈꾸미","amount":40000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"쏘카","amount":15700,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-12","store":"쏘카","amount":20300,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-11","store":"쏘카","amount":15000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"육미쭈꾸미","amount":50000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"삼우볼트상사","amount":18150,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"남평툴","amount":11000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-10","store":"쏘카","amount":20500,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-08","store":"육미쭈꾸미","amount":60000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-08","store":"쏘카","amount":8900,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"중앙미성주유소","amount":60000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-07","store":"쏘카","amount":9000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-06","store":"쏘카","amount":15000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-03","store":"육미쭈꾸미","amount":57000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"쏘카","amount":6000,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-02","store":"하이파킹","amount":14700,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""},{"date":"2026-11-01","store":"쏘카","amount":8900,"holder":"김정현","cat":"","site":"","purpose":"","attendees":""}];
+let txData = STORE.get('txData') || TX_DEFAULT_20261113;  // 누적 거래 내역
+let uploadedFiles = STORE.get('uploadedFiles') || []; // 업로드 파일 목록
+let editCardId = null, editSiteId = null, historyCardId = null;
+
+// 기존 저장 데이터 마이그레이션: 현대건설 14층/15층 → 현대건설 사옥으로 통합
+(function migrateHyundai() {
+  let changed = false;
+  // sites 목록에서 14층/15층 제거하고 사옥으로 통일
+  const has14or15 = sites.some(s => s.name === '현대건설 14층' || s.name === '현대건설 15층');
+  const hasSajok = sites.some(s => s.name === '현대건설 사옥');
+  if (has14or15) {
+    sites = sites.filter(s => s.name !== '현대건설 14층' && s.name !== '현대건설 15층');
+    if (!hasSajok) {
+      sites.push({id: Date.now(), name:'현대건설 사옥', manager:'박영근', pm:'이용배', status:'진행중', memo:'14층·15층'});
+    }
+    changed = true;
+  }
+  // 카드 데이터의 site 필드 업데이트
+  cards.forEach(c => {
+    if (c.site === '현대건설14·15층' || c.site === '현대건설 14층' || c.site === '현대건설 15층') {
+      c.site = '현대건설 사옥'; changed = true;
+    }
+  });
+  // 거래내역(txData)의 site 필드 업데이트
+  txData.forEach(x => {
+    if (x.site === '현대건설 14층' || x.site === '현대건설 15층' || x.site === '현대건설14·15층') {
+      x.site = '현대건설 사옥'; changed = true;
+    }
+  });
+  if (changed) { STORE.set('sites', sites); STORE.set('cards', cards); STORE.set('txData', txData); }
+})();
+
+// 기존 저장 데이터 마이그레이션: 카드 소지자 변경 반영 (오재욱→김석주, 조재명→박덕원/한병용)
+(function migrateHolders() {
+  let changed = false;
+  // 카드번호 기준 정확한 소지자 변경 매핑 (실수 방지를 위해 카드번호로만 매칭)
+  const HOLDER_RENAME_BY_NUMBER = {
+    '9430-0315-9503-0913': '김석주',   // 오재욱 → 김석주 (2026-05-06)
+    '4140-0331-4191-7967': '김은기',   // 김백환 → 김은기 (신규 발급)
+    '5585-0326-3526-2939': '이상호',   // 사무실보관 → 이상호 (2026-07-22)
+    '4140-0332-0327-2954': '한병용',   // 한병용 카드 재발급
+    '9430-0331-5012-9957': '진운일',   // 진운일 주유전용 카드 재발급
+  };
+
+  // 카드 목록 업데이트 (카드번호로 매칭, 행 순서나 id는 사용하지 않음)
+  cards.forEach(c => {
+    const newHolder = HOLDER_RENAME_BY_NUMBER[c.number];
+    if (newHolder && c.holder !== newHolder) {
+      c.prev = c.holder;
+      c.holder = newHolder;
+      changed = true;
+    }
+  });
+
+  if (changed) { STORE.set('cards', cards); }
+})();
+
+function save() {
+  STORE.set('cards', cards);
+  STORE.set('sites', sites);
+  STORE.set('txData', txData);
+  STORE.set('uploadedFiles', uploadedFiles);
+  document.getElementById('last-updated').textContent = '최종 수정: ' + new Date().toLocaleString('ko-KR');
+}
+
+// 기존 '차량유지비' 데이터를 유류비/주차비로 재분류
+function reclassifyLegacy() {
+  let changed = 0;
+  txData.forEach(x => {
+    if (x.cat === '차량유지비') {
+      const newCat = classify(x.store);
+      if (newCat !== x.cat) { x.cat = newCat; changed++; }
+      else {
+        // classify로 못 잡으면 유류비로 기본 분류
+        x.cat = '유류비'; changed++;
+      }
+    }
+  });
+  if (changed > 0) { save(); alert(changed + '건이 재분류됐어요. (유류비/주차비/기타경비)'); refreshView(); }
+  else alert('재분류할 항목이 없습니다.');
+}
+
+// ══════════════════ 탭 전환 ══════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (tab === 'cards') { renderCards(); renderCardStats(); }
+  if (tab === 'dashboard') renderDashboard();
+  if (tab === 'sites') renderSites();
+  if (tab === 'analysis') populateSelects();
+  if (tab === 'report') { populateReportSelects(); renderReport(); }
+  if (tab === 'confirm') populateConfirmSelects();
+}
+
+// ══════════════════ 카드 관리 ══════════════════
+// ══════════════════ 대시보드 ══════════════════
+function renderDashboard() {
+  const el = document.getElementById('dashboard-body');
+  if (!txData.length) {
+    el.innerHTML = '<div class="card"><div class="card-body"><div class="empty">📊 명세서를 먼저 업로드해주세요.</div></div></div>';
+    return;
+  }
+  const fmt = n => n ? n.toLocaleString('ko-KR') : '-';
+  const cats = ['식대','유류비','주차비','자재','기타경비'];
+
+  // ── 월별 최신 업로드 현황 (소지자별) ──
+  const holderLatest = {};
+  const holderTotal  = {};
+  txData.forEach(x => {
+    if (!x.holder) return;
+    if (!holderLatest[x.holder] || x.date > holderLatest[x.holder]) holderLatest[x.holder] = x.date;
+    holderTotal[x.holder] = (holderTotal[x.holder] || 0) + x.amount;
+  });
+
+  // 미확인 현황
+  const unconfirmed = txData.filter(x => !x.site || x.site === '미확인');
+  const unconfirmedByHolder = {};
+  unconfirmed.forEach(x => {
+    const h = x.holder || '?';
+    if (!unconfirmedByHolder[h]) unconfirmedByHolder[h] = { cnt: 0, amt: 0 };
+    unconfirmedByHolder[h].cnt++;
+    unconfirmedByHolder[h].amt += x.amount;
+  });
+
+  // 현장별 합계
+  const siteMap = {};
+  txData.forEach(x => {
+    const s = x.site || '미확인';
+    if (!siteMap[s]) siteMap[s] = { total: 0, cnt: 0, cats: {} };
+    siteMap[s].total += x.amount;
+    siteMap[s].cnt++;
+    siteMap[s].cats[x.cat] = (siteMap[s].cats[x.cat] || 0) + x.amount;
+  });
+  const siteSorted = Object.entries(siteMap).sort((a,b) => b[1].total - a[1].total);
+
+  // 전체 합계
+  const grandTotal = txData.reduce((s,x) => s+x.amount, 0);
+  const grandCnt   = txData.length;
+
+  // 오늘 기준
+  const today = new Date();
+  const latestBadge = (d) => {
+    if (!d) return '<span style="color:var(--gray-3);font-size:11px;">없음</span>';
+    const ym = d.slice(0,7);
+    const diff = Math.floor((today - new Date(d)) / 86400000);
+    let color = '#1A8A5A', bg = '#E8F7F1';
+    if (diff > 45) { color = '#C0392B'; bg = '#FDEDEB'; }
+    else if (diff > 20) { color = '#E07B00'; bg = '#FEF9EC'; }
+    return `<span style="background:${bg};color:${color};padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;">${ym}</span>`;
+  };
+
+  let html = '';
+
+  // ── 요약 타일 ──
+  html += `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+    <div class="card" style="margin:0;"><div class="card-body" style="text-align:center;">
+      <div style="font-size:11px;color:var(--gray-4);margin-bottom:4px;">전체 거래 합계</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">${fmt(grandTotal)}<span style="font-size:12px;font-weight:400;">원</span></div>
+      <div style="font-size:11px;color:var(--gray-4);margin-top:2px;">${grandCnt.toLocaleString()}건</div>
+    </div></div>
+    <div class="card" style="margin:0;"><div class="card-body" style="text-align:center;">
+      <div style="font-size:11px;color:var(--gray-4);margin-bottom:4px;">소지자 수</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">${Object.keys(holderLatest).length}<span style="font-size:12px;font-weight:400;">명</span></div>
+      <div style="font-size:11px;color:var(--gray-4);margin-top:2px;">데이터 있는 소지자</div>
+    </div></div>
+    <div class="card" style="margin:0;"><div class="card-body" style="text-align:center;">
+      <div style="font-size:11px;color:var(--gray-4);margin-bottom:4px;">현장 수</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">${siteSorted.filter(([s])=>s!=='미확인').length}<span style="font-size:12px;font-weight:400;">개</span></div>
+      <div style="font-size:11px;color:var(--gray-4);margin-top:2px;">경비 발생 현장</div>
+    </div></div>
+    <div class="card" style="margin:0;background:${unconfirmed.length ? '#FDEDEB' : '#E8F7F1'};"><div class="card-body" style="text-align:center;">
+      <div style="font-size:11px;color:var(--gray-4);margin-bottom:4px;">미확인 현장</div>
+      <div style="font-size:22px;font-weight:800;color:${unconfirmed.length ? '#C0392B' : '#1A8A5A'};">${unconfirmed.length}<span style="font-size:12px;font-weight:400;">건</span></div>
+      <div style="font-size:11px;color:var(--gray-4);margin-top:2px;">${fmt(unconfirmed.reduce((s,x)=>s+x.amount,0))}원</div>
+    </div></div>
+  </div>`;
+
+  // ── 소지자별 최신 업로드 현황 ──
+  html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="card" style="margin:0;">
+    <div class="card-head"><h3>👤 소지자별 최신 데이터 현황</h3></div>
+    <div class="card-body" style="padding:0;">
+      <div class="tbl-wrap"><table>
+        <thead><tr>
+          <th>소지자</th>
+          <th class="center">최신 데이터</th>
+          <th class="num">누적 금액</th>
+          <th class="num">건수</th>
+          <th class="center">미확인</th>
+        </tr></thead>
+        <tbody>
+          ${Object.entries(holderLatest).sort((a,b)=>b[1].localeCompare(a[1])).map(([h,d]) => {
+            const unc = unconfirmedByHolder[h];
+            const total = holderTotal[h] || 0;
+            const cnt = txData.filter(x=>x.holder===h).length;
+            return `<tr>
+              <td style="font-weight:700;">${h}</td>
+              <td class="center">${latestBadge(d)}</td>
+              <td class="num">${fmt(total)}</td>
+              <td class="num" style="color:var(--gray-4);">${cnt}</td>
+              <td class="center">${unc ? `<span style="background:#FDEDEB;color:#C0392B;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;">${unc.cnt}건</span>` : '<span style="color:var(--gray-3);">-</span>'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`;
+
+  // ── 현장별 합계 ──
+  html += `<div class="card" style="margin:0;">
+    <div class="card-head"><h3>🏗️ 현장별 경비 합계</h3></div>
+    <div class="card-body" style="padding:0;">
+      <div class="tbl-wrap" style="max-height:420px;overflow-y:auto;"><table>
+        <thead><tr>
+          <th>현장</th>
+          <th class="num">합계</th>
+          <th class="num">건수</th>
+          <th class="num" style="font-size:10px;">식대</th>
+          <th class="num" style="font-size:10px;">유류비</th>
+          <th class="num" style="font-size:10px;">자재</th>
+          <th class="num" style="font-size:10px;">기타</th>
+        </tr></thead>
+        <tbody>
+          ${siteSorted.map(([s, v]) => {
+            const isUnc = s === '미확인';
+            return `<tr>
+              <td style="font-weight:${isUnc?'700':'600'};color:${isUnc?'#C0392B':'inherit'};">${isUnc ? '⚠ 미확인' : s}</td>
+              <td class="num" style="font-weight:700;color:var(--navy);">${fmt(v.total)}</td>
+              <td class="num" style="color:var(--gray-4);">${v.cnt}</td>
+              <td class="num" style="font-size:11px;color:var(--gray-4);">${v.cats['식대'] ? fmt(v.cats['식대']) : '-'}</td>
+              <td class="num" style="font-size:11px;color:var(--gray-4);">${v.cats['유류비'] ? fmt(v.cats['유류비']) : '-'}</td>
+              <td class="num" style="font-size:11px;color:var(--gray-4);">${v.cats['자재'] ? fmt(v.cats['자재']) : '-'}</td>
+              <td class="num" style="font-size:11px;color:var(--gray-4);">${(v.cats['주차비']||0)+(v.cats['기타경비']||0) ? fmt((v.cats['주차비']||0)+(v.cats['기타경비']||0)) : '-'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  </div>`;
+
+  // ── 미확인 현장 상세 ──
+  if (unconfirmed.length) {
+    html += `<div class="card" style="border-left:4px solid #C0392B;">
+      <div class="card-head"><h3 style="color:#C0392B;">⚠ 미확인 현장 거래 내역</h3>
+        <span style="font-size:11px;color:var(--gray-4);">현장명을 입력해주세요</span>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="tbl-wrap" style="max-height:280px;overflow-y:auto;"><table>
+          <thead><tr><th>날짜</th><th>소지자</th><th>가맹점</th><th>항목</th><th class="num">금액</th></tr></thead>
+          <tbody>
+            ${unconfirmed.slice(0,50).map(x=>`<tr>
+              <td style="font-size:11px;color:var(--gray-4);">${x.date}</td>
+              <td style="font-weight:600;">${x.holder||'-'}</td>
+              <td style="font-size:12px;">${x.store}</td>
+              <td><span style="background:var(--gray-2);padding:1px 6px;border-radius:3px;font-size:11px;">${x.cat}</span></td>
+              <td class="num" style="font-weight:600;">${fmt(x.amount)}</td>
+            </tr>`).join('')}
+            ${unconfirmed.length > 50 ? `<tr><td colspan="5" class="empty">외 ${unconfirmed.length-50}건 더 있습니다.</td></tr>` : ''}
+          </tbody>
+        </table></div>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function renderCardStats() {
+  const total = cards.length;
+  const inUse = cards.filter(c => c.status === '사용중').length;
+  const stored = cards.filter(c => c.status === '보관').length;
+  const stopped = cards.filter(c => c.status === '정지').length;
+  document.getElementById('card-stats').innerHTML = `
+    <div class="stat-card"><div class="label">전체 카드</div><div class="value">${total}</div><div class="sub">장</div></div>
+    <div class="stat-card"><div class="label">사용중</div><div class="value" style="color:var(--green)">${inUse}</div><div class="sub">장</div></div>
+    <div class="stat-card"><div class="label">사무실 보관</div><div class="value" style="color:var(--yellow)">${stored}</div><div class="sub">장</div></div>
+    <div class="stat-card"><div class="label">정지</div><div class="value" style="color:var(--red)">${stopped}</div><div class="sub">장</div></div>
+    <div class="stat-card"><div class="label">인수인계 이력 있음</div><div class="value" style="color:var(--accent)">${cards.filter(c=>c.history&&c.history.length>0).length}</div><div class="sub">장</div></div>
+  `;
+}
+
+// 카드 목록 정렬 상태: 기본 = 상태순(사용중 먼저)
+let cardSortKey = 'status';
+let cardSortAsc = true;
+
+function setCardSort(key) {
+  if (cardSortKey === key) {
+    cardSortAsc = !cardSortAsc;
+  } else {
+    cardSortKey = key;
+    cardSortAsc = true;
+  }
+  // 아이콘 업데이트
+  ['id','holder','status'].forEach(k => {
+    const el = document.getElementById('sort-icon-' + k);
+    if (el) el.textContent = '';
+  });
+  const icon = document.getElementById('sort-icon-' + key);
+  if (icon) icon.textContent = cardSortAsc ? '▲' : '▼';
+  renderCards();
+}
+
+function renderCards() {
+  const search = document.getElementById('card-search').value.toLowerCase();
+  const fType = document.getElementById('card-filter-type').value;
+  const fBank = document.getElementById('card-filter-bank').value;
+  const fStatus = document.getElementById('card-filter-status').value;
+
+  let list = cards.filter(c => {
+    if (search && !c.holder.toLowerCase().includes(search) && !c.number.includes(search)) return false;
+    if (fType && c.type !== fType) return false;
+    if (fBank && c.bank !== fBank) return false;
+    if (fStatus === '보관' && c.status !== '보관') return false;
+    if (fStatus === '사용중' && c.status !== '사용중') return false;
+    if (fStatus === '정지' && c.status !== '정지') return false;
+    return true;
+  });
+
+  // 정렬 (status 값 정규화: 공백/대소문자 무관하게 처리)
+  const normalizeStatus = s => {
+    const v = String(s || '').trim();
+    if (v === '사용중' || v === '使用中') return '사용중';
+    if (v === '보관') return '보관';
+    if (v === '정지') return '정지';
+    return v;
+  };
+  const statusOrder = { '사용중': 0, '보관': 1, '정지': 2 };
+  list.sort((a, b) => {
+    let va, vb;
+    if (cardSortKey === 'status') {
+      va = statusOrder[normalizeStatus(a.status)] ?? 9;
+      vb = statusOrder[normalizeStatus(b.status)] ?? 9;
+      if (va !== vb) return cardSortAsc ? va - vb : vb - va;
+      // 같은 상태 안에서는 가나다
+      return (a.holder || '').localeCompare(b.holder || '', 'ko');
+    } else if (cardSortKey === 'holder') {
+      return cardSortAsc
+        ? (a.holder || '').localeCompare(b.holder || '', 'ko')
+        : (b.holder || '').localeCompare(a.holder || '', 'ko');
+    } else {
+      va = a.id; vb = b.id;
+      return cardSortAsc ? va - vb : vb - va;
+    }
+  });
+
+  const statusBadge = s => {
+    if (s === '사용중') return '<span class="badge badge-green">사용중</span>';
+    if (s === '보관') return '<span class="badge badge-yellow">보관</span>';
+    if (s === '정지') return '<span class="badge badge-red">정지</span>';
+    return '';
+  };
+  const typeBadge = t => t === '주유전용' ? '<span class="badge badge-orange">주유전용</span>' : '<span class="badge badge-blue">일반</span>';
+  const bankBadge = b => b === '우리' ? '<span class="badge badge-gray">우리</span>' : '<span class="badge badge-blue">기업</span>';
+
+  // 소지자별 최신 거래일 계산
+  const latestDateMap = {};
+  txData.forEach(x => {
+    if (!x.holder) return;
+    if (!latestDateMap[x.holder] || x.date > latestDateMap[x.holder]) {
+      latestDateMap[x.holder] = x.date;
+    }
+  });
+  const latestBadge = (holder) => {
+    const d = latestDateMap[holder];
+    if (!d) return '<span style="color:var(--gray-3);font-size:11px;">-</span>';
+    const ym = d.slice(0,7); // 2026-09
+    const today = new Date();
+    const diffDays = Math.floor((today - new Date(d)) / 86400000);
+    let color = 'var(--green)'; let bg = 'var(--green-light)';
+    if (diffDays > 45) { color = 'var(--red)'; bg = 'var(--red-light)'; }
+    else if (diffDays > 20) { color = 'var(--yellow)'; bg = 'var(--yellow-light)'; }
+    return `<span style="background:${bg};color:${color};padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">${ym}</span>`;
+  };
+
+  document.getElementById('card-tbody').innerHTML = list.length ? list.map(c => `
+    <tr>
+      <td class="center" style="color:var(--gray-4);font-size:11px;">${c.id}</td>
+      <td style="font-weight:700;">${c.holder}</td>
+      <td style="font-family:monospace;font-size:11px;color:var(--gray-4);">${c.number}</td>
+      <td>${bankBadge(c.bank)}</td>
+      <td>${typeBadge(c.type)}</td>
+      <td>${c.site ? `<span class="site-tag">${c.site}</span>` : '<span style="color:var(--gray-3)">-</span>'}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td style="font-size:11px;color:var(--gray-4);">${c.prev || '-'}</td>
+      <td style="font-size:11px;color:var(--gray-4);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.memo || ''}</td>
+      <td class="center">${latestBadge(c.holder)}</td>
+      <td class="center"><button class="btn btn-ghost btn-sm" onclick="openHistory(${c.id})">📋 ${c.history&&c.history.length?c.history.length+'건':''}</button></td>
+      <td class="center"><button class="btn btn-ghost btn-sm" onclick="openCardModal(${c.id})">수정</button></td>
+    </tr>
+  `).join('') : '<tr><td colspan="12" class="empty">조건에 맞는 카드가 없습니다.</td></tr>';
+}
+
+function openCardModal(id) {
+  editCardId = id || null;
+  const c = id ? cards.find(x => x.id === id) : {};
+  document.getElementById('card-modal-title').textContent = id ? '카드 수정' : '카드 추가';
+  document.getElementById('cm-holder').value = c.holder || '';
+  document.getElementById('cm-number').value = c.number || '';
+  document.getElementById('cm-bank').value = c.bank || '기업';
+  document.getElementById('cm-type').value = c.type || '일반';
+  document.getElementById('cm-status').value = c.status || '사용중';
+  document.getElementById('cm-site').value = c.site || '';
+  document.getElementById('cm-prev').value = c.prev || '';
+  document.getElementById('cm-date').value = '';
+  document.getElementById('cm-memo').value = c.memo || '';
+  document.getElementById('card-modal').classList.add('open');
+}
+
+function saveCard() {
+  const data = {
+    holder: document.getElementById('cm-holder').value,
+    number: document.getElementById('cm-number').value,
+    bank: document.getElementById('cm-bank').value,
+    type: document.getElementById('cm-type').value,
+    status: document.getElementById('cm-status').value,
+    site: document.getElementById('cm-site').value,
+    prev: document.getElementById('cm-prev').value,
+    memo: document.getElementById('cm-memo').value,
+  };
+  if (editCardId) {
+    const idx = cards.findIndex(c => c.id === editCardId);
+    cards[idx] = { ...cards[idx], ...data };
+  } else {
+    cards.push({ id: Date.now(), ...data, history: [] });
+  }
+  save(); closeModal('card-modal'); renderCards(); renderCardStats();
+}
+
+function openHistory(id) {
+  historyCardId = id;
+  const c = cards.find(x => x.id === id);
+  document.getElementById('history-title').textContent = `인수인계 이력 · ${c.holder} (${c.number})`;
+  const h = c.history || [];
+  document.getElementById('history-body').innerHTML = h.length ?
+    `<div class="timeline">${h.map(x => `
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <strong>${x.from}</strong> → <strong>${x.to}</strong>
+          ${x.reason ? `<span style="color:var(--gray-4);margin-left:6px;">(${x.reason})</span>` : ''}
+          <div class="tl-date">${x.date || ''}</div>
+        </div>
+      </div>`).join('')}</div>` :
+    '<div class="empty" style="padding:16px;">이력이 없습니다.</div>';
+  document.getElementById('hl-to').value = '';
+  document.getElementById('hl-date').value = '';
+  document.getElementById('hl-reason').value = '';
+  document.getElementById('history-modal').classList.add('open');
+}
+
+function addHistory() {
+  const c = cards.find(x => x.id === historyCardId);
+  if (!c.history) c.history = [];
+  c.history.push({
+    from: c.holder,
+    to: document.getElementById('hl-to').value,
+    date: document.getElementById('hl-date').value,
+    reason: document.getElementById('hl-reason').value,
+  });
+  if (document.getElementById('hl-to').value) c.prev = c.holder;
+  save(); openHistory(historyCardId);
+}
+
+// ══════════════════ 현장 관리 ══════════════════
+function renderSites() {
+  const pmColors = {'이용배':'#1B4F8A','오재욱':'#6B1A8A','강성원':'#1A6B3A','이광원':'#8A4A1A','유상수':'#8A1A2F'};
+  document.getElementById('site-tbody').innerHTML = sites.map(s => {
+    const pc = pmColors[s.pm] || '#555';
+    return `<tr>
+      <td style="font-weight:700;">${s.name}</td>
+      <td>${s.manager || '<span style="color:var(--gray-3)">미정</span>'}</td>
+      <td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:${pc}22;color:${pc};">${s.pm}</span></td>
+      <td>${s.status === '진행중' ? '<span class="badge badge-green">진행중</span>' : s.status === '완료' ? '<span class="badge badge-gray">완료</span>' : '<span class="badge badge-yellow">대기</span>'}</td>
+      <td style="font-size:11px;color:var(--gray-4);">${s.memo || ''}</td>
+      <td class="center"><button class="btn btn-ghost btn-sm" onclick="openSiteModal(${s.id})">수정</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function openSiteModal(id) {
+  editSiteId = id || null;
+  const s = id ? sites.find(x => x.id === id) : {};
+  document.getElementById('sm-name').value = s.name || '';
+  document.getElementById('sm-manager').value = s.manager || '';
+  document.getElementById('sm-pm').value = s.pm || '';
+  document.getElementById('sm-status').value = s.status || '진행중';
+  document.getElementById('sm-memo').value = s.memo || '';
+  document.getElementById('site-modal').classList.add('open');
+}
+
+function saveSite() {
+  const data = {
+    name: document.getElementById('sm-name').value,
+    manager: document.getElementById('sm-manager').value,
+    pm: document.getElementById('sm-pm').value,
+    status: document.getElementById('sm-status').value,
+    memo: document.getElementById('sm-memo').value,
+  };
+  if (editSiteId) {
+    const idx = sites.findIndex(s => s.id === editSiteId);
+    sites[idx] = { ...sites[idx], ...data };
+  } else {
+    sites.push({ id: Date.now(), ...data });
+  }
+  save(); closeModal('site-modal'); renderSites(); populateSelects();
+}
+
+// ══════════════════ 명세서 분석 ══════════════════
+function populateSelects() {
+  const holders = [...new Set(cards.filter(c=>c.status==='사용중').map(c=>c.holder))];
+  document.getElementById('upload-holder').innerHTML = '<option value="">-- 선택 --</option>' +
+    holders.map(h => `<option>${h}</option>`).join('');
+  document.getElementById('upload-site').innerHTML = '<option value="">자동 판별 (PM 카드)</option>' +
+    sites.map(s => `<option>${s.name}</option>`).join('');
+
+  const bulkSiteEl = document.getElementById('bulk-site-select');
+  if (bulkSiteEl) {
+    bulkSiteEl.innerHTML = '<option value="">현장 일괄변경 →</option><option value="__미확인__">미확인</option>' +
+      sites.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+  }
+
+  refreshFilterSelects();
+}
+
+function refreshFilterSelects() {
+  const holders = [...new Set(txData.map(x=>x.holder).filter(Boolean))].sort();
+  const siteNames = [...new Set(txData.map(x=>x.site).filter(Boolean))].sort();
+  const months = [...new Set(txData.map(x=>x.date.slice(0,7)))].sort().reverse();
+
+  document.getElementById('filter-holder-view').innerHTML = '<option value="">전체 소지자</option>' +
+    holders.map(h=>`<option>${h}</option>`).join('');
+  document.getElementById('filter-site-view').innerHTML = '<option value="">전체 현장</option>' +
+    siteNames.map(s=>`<option>${s}</option>`).join('');
+  // 이번 달 자동 선택 (처음 로드 시 한 번만)
+  const thisMonth = new Date().getFullYear() + '-' + String(new Date().getMonth()+1).padStart(2,'0');
+  const monthSel = document.getElementById('filter-month-view');
+  const prevMonth = monthSel.value; // 이미 선택된 값 보존
+  monthSel.innerHTML = '<option value="">-- 월 선택 --</option>' +
+    months.map(m=>`<option>${m}</option>`).join('');
+  // 이미 선택된 값이 있으면 유지, 없으면 이번 달 자동 선택
+  monthSel.value = prevMonth || (months.includes(thisMonth) ? thisMonth : (months[0] || ''));
+
+  // 조건부 삭제용 드롭다운
+  const delHolderEl = document.getElementById('del-holder');
+  const delFromEl   = document.getElementById('del-from');
+  const delToEl      = document.getElementById('del-to');
+  if (delHolderEl) {
+    delHolderEl.innerHTML = '<option value="">-- 선택 --</option>' + holders.map(h=>`<option>${h}</option>`).join('');
+  }
+  if (delFromEl && delToEl) {
+    const monthsAsc = [...months].sort(); // 오래된 것부터
+    const opts = '<option value="">--</option>' + monthsAsc.map(m=>`<option>${m}</option>`).join('');
+    delFromEl.innerHTML = opts;
+    delToEl.innerHTML = opts;
+  }
+}
+
+function getFilteredTx() {
+  const fHolder = document.getElementById('filter-holder-view')?.value || '';
+  const fSite   = document.getElementById('filter-site-view')?.value || '';
+  const fMonth  = document.getElementById('filter-month-view')?.value || '';
+  return txData.filter(x => {
+    if (fHolder && x.holder !== fHolder) return false;
+    if (fSite   && x.site   !== fSite)   return false;
+    if (fMonth  && !x.date.startsWith(fMonth)) return false;
+    return true;
+  });
+}
+
+function refreshView() {
+  const fMonth = document.getElementById('filter-month-view')?.value || '';
+  if (!fMonth) {
+    // 월 미선택 시 빈 화면 + 안내
+    document.getElementById('analysis-stats').innerHTML =
+      `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--gray-4);font-size:13px;">📅 월을 선택하면 해당 월 내역이 표시됩니다.</div>`;
+    document.getElementById('cat-tbody').innerHTML = '';
+    renderTx([]);
+    return;
+  }
+  const data = getFilteredTx();
+  const fmt = n => n.toLocaleString('ko-KR');
+  const total = data.reduce((s,x)=>s+x.amount,0);
+  const meals   = data.filter(x=>x.cat==='식대');
+  const fuel    = data.filter(x=>x.cat==='유류비');
+  const parking = data.filter(x=>x.cat==='주차비');
+  const parts   = data.filter(x=>x.cat==='자재');
+  const etc     = data.filter(x=>x.cat==='기타경비');
+
+  document.getElementById('analysis-stats').innerHTML = `
+    <div class="stat-card"><div class="label">누적 합계</div><div class="value" style="font-size:17px;">${fmt(total)}</div><div class="sub">원 · ${data.length}건</div></div>
+    <div class="stat-card"><div class="label">식대</div><div class="value" style="font-size:15px;color:var(--accent);">${fmt(meals.reduce((s,x)=>s+x.amount,0))}</div><div class="sub">원 · ${meals.length}건</div></div>
+    <div class="stat-card"><div class="label">유류비</div><div class="value" style="font-size:15px;color:var(--navy-mid);">${fmt(fuel.reduce((s,x)=>s+x.amount,0))}</div><div class="sub">원 · ${fuel.length}건</div></div>
+    <div class="stat-card"><div class="label">주차비</div><div class="value" style="color:var(--navy-mid);">${parking.length}</div><div class="sub">건 · ${fmt(parking.reduce((s,x)=>s+x.amount,0))}원</div></div>
+    <div class="stat-card"><div class="label">자재</div><div class="value" style="color:var(--green);">${fmt(parts.reduce((s,x)=>s+x.amount,0))}</div><div class="sub">원 · ${parts.length}건</div></div>
+    <div class="stat-card"><div class="label">업로드 파일</div><div class="value">${uploadedFiles.length}</div><div class="sub">개</div></div>
+  `;
+
+  // 항목별
+  const cats = ['식대','유류비','주차비','자재','기타경비'];
+  document.getElementById('cat-tbody').innerHTML = cats.map(cat => {
+    const rows = data.filter(x=>x.cat===cat);
+    const sum = rows.reduce((s,x)=>s+x.amount,0);
+    return `<tr><td><span class="badge cat-${cat}">${cat}</span></td><td class="num">${fmt(sum)}</td><td class="num">${rows.length}</td></tr>`;
+  }).join('');
+
+  renderTx(data);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+function handleReplyDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleReplyFile(file);
+}
+
+function handleReplyFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      parseReplyStatement(rows, file.name);
+    } catch(err) {
+      alert('파일 읽기 오류: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// 회신 확인서 파서
+// 컬럼: No(A) 날짜(B) 가맹점명(C) 금액(D) 항목(E) 현장명(F) 사용목적(G) 참석자(H) 차량번호(I) 이동구간(J) 영수증(K)
+function parseReplyStatement(rows, fname) {
+  const logEl = document.getElementById('reply-upload-log');
+
+  // 소지자 이름 추출 (2행: "카드 소지자 : 홍길동 ...")
+  let holderName = '';
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    const cellStr = String(rows[i][0] || '');
+    const m = cellStr.match(/카드\s*소지자\s*[:：]\s*([^\s　]+)/);
+    if (m) { holderName = m[1].trim(); break; }
+  }
+
+  // 헤더 행 찾기 (No, 날짜, 가맹점명 포함 행)
+  let headerRow = -1;
+  let colDate=1, colStore=2, colAmt=3, colCat=4, colSite=5, colPurp=6, colPart=7, colReg=10;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].map(x => String(x ?? '').trim());
+    if (r.includes('날짜') && r.includes('가맹점명') && r.includes('금액(원)')) {
+      headerRow = i;
+      colDate  = r.indexOf('날짜');
+      colStore = r.indexOf('가맹점명');
+      colAmt   = r.indexOf('금액(원)');
+      colCat   = r.indexOf('항목 ★') !== -1 ? r.indexOf('항목 ★') : r.indexOf('항목');
+      colSite  = r.indexOf('현장명 ★') !== -1 ? r.indexOf('현장명 ★') : r.indexOf('현장명');
+      colPurp  = r.indexOf('사용목적 ★') !== -1 ? r.indexOf('사용목적 ★') : r.indexOf('사용목적');
+      colPart  = r.indexOf('참석자');
+      colReg   = r.indexOf('영수증');
+      break;
+    }
+  }
+
+  if (headerRow < 0) {
+    logEl.innerHTML = '<span style="color:var(--red);">⚠ 확인서 형식이 아닌 것 같아요. 소지자가 회신한 파일인지 확인해 주세요.</span>';
+    return;
+  }
+
+  let updated = 0, notFound = 0;
+  const results = [];
+
+  for (let i = headerRow + 1; i < rows.length; i++) {
+    const r = rows[i].map(x => String(x ?? '').trim());
+    const dateStr = r[colDate] || '';
+    const store   = r[colStore] || '';
+    const amtRaw  = r[colAmt] ? parseInt(String(r[colAmt]).replace(/,/g,'')) : 0;
+
+    // 합계행 또는 빈행 또는 안내 행 스킵
+    if (!dateStr || !dateStr.match(/\d{4}-\d{2}-\d{2}/) || !store || amtRaw <= 0) continue;
+
+    const cat    = r[colCat] || '';
+    const site   = r[colSite] || '';
+    const purp   = r[colPurp] || '';
+    const part   = r[colPart] || '';
+    const regStr = r[colReg] || '';
+
+    // txData에서 매칭 (날짜+가맹점+금액+소지자)
+    const match = txData.find(x =>
+      x.date === dateStr &&
+      x.store === store &&
+      x.amount === amtRaw &&
+      (!holderName || x.holder === holderName)
+    );
+
+    if (match) {
+      // 소지자가 작성한 값만 반영 (빈칸이면 기존값 유지)
+      if (cat && cat !== '-')  match.cat  = cat;
+      if (site && site !== '-') match.site = site;
+      if (purp) match.purpose = purp;
+      if (part) match.participants = part;
+      if (regStr && regStr !== '-') match.receipt = regStr;
+      updated++;
+      results.push(`✓ ${dateStr} ${store} ${amtRaw.toLocaleString('ko-KR')}원`);
+    } else {
+      notFound++;
+    }
+  }
+
+  if (updated === 0) {
+    logEl.innerHTML = `<span style="color:var(--red);">⚠ 매칭된 거래가 없어요. 먼저 은행 명세서를 업로드했는지 확인해 주세요.</span>`;
+    return;
+  }
+
+  save();
+  refreshView();
+  document.getElementById('reply-file-input').value = '';
+
+  logEl.innerHTML = `
+    <div style="color:var(--green);font-weight:700;margin-bottom:4px;">
+      ✓ ${updated}건 반영 완료${holderName ? ` (${holderName})` : ''}
+    </div>
+    ${notFound > 0 ? `<div style="color:var(--gray-4);">⚠ 미매칭 ${notFound}건 (명세서 미업로드 또는 취소건)</div>` : ''}
+    <div style="margin-top:6px;font-size:10px;color:var(--gray-4);">${results.slice(0,5).join('<br>')}${results.length > 5 ? `<br>외 ${results.length-5}건` : ''}</div>
+  `;
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array', cellText: false, cellDates: false });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      // dense: false 방식으로 읽되, inlineStr 셀을 직접 처리
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+      // 빈 행이 너무 많으면 inlineStr 파싱 실패 — 직접 파싱으로 재시도
+      const hasData = rows.some(r => Array.isArray(r) && r.some(c => String(c).includes('이용가맹점명')));
+      if (!hasData) {
+        parseIBKRaw(e.target.result, file.name);
+        return;
+      }
+      parseStatement(rows, file.name);
+    } catch(err) {
+      alert('파일 읽기 오류: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// IBK inlineStr 직접 파싱 (SheetJS가 inlineStr 셀을 누락할 때 fallback)
+function parseIBKRaw(arrayBuffer, fname) {
+  try {
+    const zip = new Uint8Array(arrayBuffer);
+    // JSZip 대신 SheetJS 내장 zip 활용
+    const wb = XLSX.read(arrayBuffer, { type: 'array', dense: true, cellHTML: false });
+    // dense 모드로 재시도
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = [];
+    if (!ws['!data']) {
+      alert('파일 파싱 실패: IBK 양식을 읽을 수 없습니다.');
+      return;
+    }
+    for (const row of ws['!data']) {
+      if (!row) { rows.push([]); continue; }
+      rows.push(row.map(c => c ? (c.w || c.v || '') : ''));
+    }
+    const hasData = rows.some(r => r.some(c => String(c).includes('이용가맹점명')));
+    if (!hasData) {
+      alert('파일 파싱 실패: IBK 기업은행 카드 사용내역 파일인지 확인해주세요.\n(카드이용내역 또는 매출표매입내역조회 양식 지원)');
+      return;
+    }
+    parseStatement(rows.map(r => r.map(c => String(c ?? '').trim())), fname);
+  } catch(err) {
+    alert('파일 읽기 오류(IBK fallback): ' + err.message);
+  }
+}
+
+// 기업은행 명세서 파서
+// 양식A(카드이용내역): 승인일시 / 카드별명 / 이용가맹점명 / 승인금액 / 취소금액 / 가맹점사업자번호
+// 양식B(매출표매입내역): 사용일자 / 이용가맹점명 / 이용금액 / 가맹점사업자번호 (카드별명 없음)
+function parseStatement(rows, fname) {
+  const forcedSite = document.getElementById('upload-site').value;
+  const holder = document.getElementById('upload-holder').value;
+  const parsed = [];
+  let headerFound = false;
+  let colDate=-1, colName=-1, colStore=-1, colAmount=-1, colCancel=-1, colBizno=-1;
+  let formatType = 'A'; // A: 카드이용내역, B: 매출표매입내역
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].map(x => String(x ?? '').trim());
+
+    // 헤더 행 자동 감지
+    if (!headerFound && r.includes('이용가맹점명')) {
+      colStore = r.indexOf('이용가맹점명');
+      colBizno = r.indexOf('가맹점사업자번호');
+
+      // 양식 A: 승인일시 컬럼 있음
+      if (r.includes('승인일시')) {
+        formatType = 'A';
+        colDate   = r.indexOf('승인일시');
+        colName   = r.indexOf('카드별명');
+        colAmount = r.indexOf('승인금액');
+        colCancel = r.indexOf('취소금액');
+      }
+      // 양식 B: 사용일자 컬럼 있음 (매출표매입내역조회)
+      else if (r.includes('사용일자')) {
+        formatType = 'B';
+        colDate   = r.indexOf('사용일자');
+        colName   = -1; // 카드별명 없음
+        colAmount = r.includes('이용금액') ? r.indexOf('이용금액') : r.indexOf('이용금액+총수수료');
+        colCancel = -1; // 취소 컬럼 없음
+      }
+      headerFound = true;
+      continue;
+    }
+
+    const dateRaw = r[colDate] || '';
+    const dateMatch = dateRaw.match(/(\d{4}-\d{2}-\d{2})/);
+    if (!dateMatch) continue;
+    const dateStr = dateMatch[1];
+
+    // 양식A만 취소 건 건너뜀
+    if (colCancel >= 0) {
+      const cancelAmt = parseInt(r[colCancel]) || 0;
+      if (cancelAmt > 0) continue;
+    }
+
+    const store    = r[colStore] || '';
+    const amount   = parseInt(r[colAmount]) || 0;
+    const bizno    = r[colBizno] || '';
+    const cardName = colName >= 0 ? (r[colName] || '') : '';
+
+    // 양식B: 카드번호 컬럼(index 4)에서 뒷4자리 추출해 카드 목록과 자동 매칭
+    const rawCardNo = formatType === 'B' ? (r[4] || '') : '';
+
+    if (!store || amount <= 0) continue;
+
+    let holderName = holder || cardName.replace(/^\d+[\s-]*/, '').trim();
+    // 소지자 미지정 + 양식B → 카드번호 뒷4자리로 카드 목록에서 자동 매칭
+    if (!holderName && rawCardNo) {
+      const last4 = rawCardNo.replace(/\D/g,'').slice(-4);
+      const matched = cards.find(c => c.number.replace(/\D/g,'').slice(-4) === last4);
+      if (matched) holderName = matched.holder;
+    }
+    let site = forcedSite || BIZNO_SITE_MAP[bizno] || '';
+    if (!site && /가든파이브/i.test(store)) site = '새로운교회';
+
+    const cat = classify(store);
+    // 중복 체크:
+    // - 이번 파일에서 같은 날짜+가맹점+금액+소지자가 N번 나왔으면 기존에도 N번 있어야 중복
+    // - 소지자 없이 저장된 기존 레코드가 있으면 소지자 업데이트
+    const alreadyParsedCount = parsed.filter(x => x.date===dateStr && x.store===store && x.amount===amount && x.holder===holderName).length;
+    const existingSameCount = txData.filter(x => x.date===dateStr && x.store===store && x.amount===amount && x.holder===holderName).length;
+    // 소지자 없는 기존 레코드 소급 업데이트 (최초 1회)
+    if (holderName && alreadyParsedCount === 0) {
+      const emptyRec = txData.find(x => x.date===dateStr && x.store===store && x.amount===amount && !x.holder);
+      if (emptyRec) emptyRec.holder = holderName;
+    }
+    // 기존에 이미 충분히 저장돼 있으면 스킵
+    if (existingSameCount > alreadyParsedCount) { continue; }
+    parsed.push({ date:dateStr, holder:holderName, store, amount, bizno, site, cat });
+  }
+
+  if (!parsed.length) {
+    save();
+    refreshView();
+    document.getElementById('upload-log').innerHTML = `<span style="color:var(--yellow);">⚠ 새 거래 내역이 없습니다. 기존 소지자 정보를 업데이트했습니다.</span>`;
+    document.getElementById('file-input').value = '';
+    return;
+  }
+
+  // 누적에 추가
+  txData.push(...parsed);
+  txData.sort((a,b) => b.date.localeCompare(a.date)); // 날짜 내림차순
+
+  // 파일 목록에 기록
+  uploadedFiles.push({ fname, holder: holder||'(자동)', cnt: parsed.length, date: new Date().toLocaleDateString('ko-KR') });
+
+  save();
+  renderUploadList();
+  refreshFilterSelects();
+  refreshView();
+
+  // 자동 매칭된 소지자 목록 표시
+  const autoHolders = [...new Set(parsed.map(x=>x.holder).filter(Boolean))];
+  const holderInfo = autoHolders.length ? ` · 소지자: ${autoHolders.join(', ')}` : ' · ⚠ 소지자 미지정 (카드 목록에 카드번호 등록 필요)';
+  document.getElementById('upload-log').innerHTML =
+    `<span style="color:var(--green);">✓ ${parsed.length}건 추가됨 (누적 ${txData.length}건)${holderInfo}</span>`;
+
+  // file input 초기화 (같은 파일 다시 올릴 수 있게)
+  document.getElementById('file-input').value = '';
+}
+
+function renderUploadList() {
+  const el = document.getElementById('upload-list');
+  if (!uploadedFiles.length) {
+    el.innerHTML = '<div class="empty">아직 업로드된 파일이 없습니다.</div>';
+    return;
+  }
+  el.innerHTML = uploadedFiles.map((f,i) => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-bottom:1px solid var(--gray-2);">
+      <div>
+        <div style="font-size:12px;font-weight:600;">${f.fname}</div>
+        <div style="font-size:11px;color:var(--gray-4);">${f.holder} · ${f.cnt}건 · ${f.date}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeUpload(${i})">삭제</button>
+    </div>`).join('');
+}
+
+function removeUpload(idx) {
+  const removed = uploadedFiles.splice(idx, 1)[0];
+  // 해당 파일의 소지자+날짜 범위 데이터 제거는 복잡하므로 안내
+  alert(`"${removed.fname}" 파일 기록이 삭제됩니다.\n거래 내역은 유지되며 전체 초기화로만 제거할 수 있습니다.`);
+  save();
+  renderUploadList();
+}
+
+// ══════════════════ 월별 아카이브 ══════════════════
+function archiveMonth() {
+  if (!txData.length) { alert('거래 데이터가 없습니다.'); return; }
+
+  // 존재하는 월 목록 추출
+  const months = [...new Set(txData.map(x => x.date.slice(0, 7)))].sort();
+  if (months.length < 2) {
+    alert('아카이브하려면 2개월 이상의 데이터가 필요합니다.\n현재 월 데이터만 있으면 아카이브할 필요가 없습니다.');
+    return;
+  }
+
+  // 현재 월(최신)은 유지, 나머지를 아카이브 대상으로 제안
+  const latestMonth = months[months.length - 1];
+  const archivableMonths = months.slice(0, -1);
+
+  const sel = prompt(
+    `아카이브할 월을 선택하세요.\n` +
+    `현재 월(${latestMonth})은 앱에 남겨두고, 선택한 월의 데이터를 JSON 파일로 내보낸 뒤 앱에서 삭제합니다.\n\n` +
+    `선택 가능한 월:\n${archivableMonths.map((m,i)=>`${i+1}. ${m}`).join('\n')}\n\n` +
+    `번호 또는 월(예: 2026-10)을 입력하세요. 여러 개는 쉼표로 구분.`
+  );
+  if (!sel) return;
+
+  // 입력 파싱
+  const targetMonths = new Set();
+  sel.split(',').map(s => s.trim()).forEach(s => {
+    const n = parseInt(s);
+    if (!isNaN(n) && n >= 1 && n <= archivableMonths.length) {
+      targetMonths.add(archivableMonths[n - 1]);
+    } else if (/^\d{4}-\d{2}$/.test(s) && archivableMonths.includes(s)) {
+      targetMonths.add(s);
+    }
+  });
+
+  if (!targetMonths.size) { alert('유효한 월을 선택하지 않았습니다.'); return; }
+
+  const archiveLabel = [...targetMonths].sort().join('_');
+  const archiveData = txData.filter(x => targetMonths.has(x.date.slice(0, 7)));
+  const remaining = txData.filter(x => !targetMonths.has(x.date.slice(0, 7)));
+
+  if (!confirm(
+    `${archiveLabel} 데이터 ${archiveData.length}건을 아카이브합니다.\n` +
+    `JSON 파일로 저장 후 앱에서 삭제됩니다.\n\n계속하시겠습니까?`
+  )) return;
+
+  // JSON 다운로드
+  const blob = new Blob([JSON.stringify(archiveData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `txData_archive_${archiveLabel}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  // 앱 데이터 갱신
+  txData = remaining;
+  save();
+  refreshView();
+  alert(`✅ 아카이브 완료!\n${archiveData.length}건 저장, 앱에 ${remaining.length}건 남음.`);
+}
+
+function importTxData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = r => {
+      try {
+        const imported = JSON.parse(r.target.result);
+        if (!Array.isArray(imported)) throw new Error('올바른 형식이 아닙니다.');
+        if (!confirm(`${imported.length}건의 데이터를 불러올까요?\n현재 데이터(${txData.length}건)는 교체됩니다.`)) return;
+        txData = imported;
+        save();
+        renderUploadList();
+        refreshFilterSelects();
+        refreshView();
+        document.getElementById('upload-log').innerHTML = `<span style="color:var(--green);">✓ ${imported.length}건 데이터를 성공적으로 불러왔습니다.</span>`;
+      } catch(err) {
+        alert('파일을 읽을 수 없어요: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function clearAllTx() {
+  if (!confirm('누적된 모든 거래 내역과 업로드 기록을 삭제할까요?')) return;
+  txData = []; uploadedFiles = [];
+  save();
+  renderUploadList();
+  refreshFilterSelects();
+  refreshView();
+  document.getElementById('upload-log').innerHTML = '';
+}
+
+// 소지자 + 기간(시작월~종료월) 조건으로 거래내역 삭제
+function deleteByHolderPeriod() {
+  const holder = document.getElementById('del-holder')?.value || '';
+  const fromM  = document.getElementById('del-from')?.value || '';
+  const toM    = document.getElementById('del-to')?.value || '';
+
+  if (!holder) { alert('삭제할 소지자를 선택해주세요.'); return; }
+  if (!fromM || !toM) { alert('시작월과 종료월을 모두 선택해주세요.'); return; }
+
+  const targets = txData.filter(x => {
+    if (x.holder !== holder) return false;
+    const ym = x.date.slice(0,7);
+    return ym >= fromM && ym <= toM;
+  });
+
+  if (!targets.length) { alert('해당 조건에 맞는 거래 내역이 없습니다.'); return; }
+
+  const ok = confirm(`"${holder}"의 ${fromM} ~ ${toM} 기간 거래 ${targets.length}건을 삭제할까요?\n\n이 작업은 되돌릴 수 없습니다.`);
+  if (!ok) return;
+
+  txData = txData.filter(x => !targets.includes(x));
+  save();
+  refreshFilterSelects();
+  refreshView();
+  alert(`${targets.length}건이 삭제됐어요.`);
+}
+
+function renderTx(data) {
+  data = data || getFilteredTx();
+  const search = (document.getElementById('tx-search')?.value || '').toLowerCase();
+  const cat    = document.getElementById('tx-cat')?.value || '';
+  const list = data.filter(x => {
+    if (search && !x.store.toLowerCase().includes(search) && !(x.holder||'').toLowerCase().includes(search)) return false;
+    if (cat && x.cat !== cat) return false;
+    return true;
+  });
+
+  // 현재 필터링된 거래의 실제 txData 인덱스를 저장 (일괄변경용)
+  window.currentTxFilterIndices = list.map(x => txData.indexOf(x));
+
+  const countEl = document.getElementById('tx-filter-count');
+  if (countEl) {
+    countEl.textContent = (search || cat) ? `(검색결과 ${list.length}건)` : '';
+  }
+
+  const fmt = n => n.toLocaleString('ko-KR');
+  const cats = ['식대','유류비','주차비','자재','기타경비'];
+  const siteOpts = ['', ...sites.map(s=>s.name), '미확인'];
+
+  document.getElementById('tx-tbody').innerHTML = list.length ? list.map((x, i) => {
+    // txData에서의 실제 인덱스
+    const realIdx = txData.indexOf(x);
+    const catSelect = `<select class="inline-select cat-select" onchange="updateTxCat(${realIdx}, this.value)" style="font-size:11px;padding:2px 4px;border:1px solid var(--border);border-radius:4px;font-family:inherit;background:var(--white);cursor:pointer;">
+      ${cats.map(c => `<option value="${c}" ${x.cat===c?'selected':''}>${c}</option>`).join('')}
+    </select>`;
+    const siteSelect = `<select class="inline-select" onchange="updateTxSite(${realIdx}, this.value)" style="font-size:11px;padding:2px 4px;border:1px solid ${x.site?'var(--border)':'#E8A89F'};border-radius:4px;font-family:inherit;background:${x.site?'var(--white)':'#FDEDEB'};color:${x.site?'inherit':'#C0392B'};cursor:pointer;max-width:110px;font-weight:${x.site?'normal':'700'};">
+      <option value="" ${!x.site?'selected':''}>⚠ 미확인</option>
+      ${sites.map(s => `<option value="${s.name}" ${x.site===s.name?'selected':''}>${s.name}</option>`).join('')}
+    </select>`;
+    const memoInput = `<input type="text" value="${(x.memo||'').replace(/"/g,'&quot;')}"
+      placeholder="메모 입력..."
+      onblur="updateTxMemo(${realIdx}, this.value)"
+      onkeydown="if(event.key==='Enter'){this.blur();}"
+      style="font-size:11px;padding:3px 6px;border:1px solid #D8DFE8;border-radius:4px;font-family:inherit;width:130px;background:${x.memo?'#FFFDE7':'#ffffff'};"
+      onfocus="this.style.borderColor='#2E4270'"
+      onblur="this.style.borderColor='#D8DFE8';updateTxMemo(${realIdx}, this.value);"
+    >`;
+    const region = getBiznoRegion(x.bizno);
+    return `<tr>
+      <td style="font-size:11px;color:var(--gray-4);white-space:nowrap;">${x.date}</td>
+      <td style="font-size:11px;">${x.holder||''}</td>
+      <td>${x.store}</td>
+      <td>${catSelect}</td>
+      <td>${siteSelect}</td>
+      <td style="font-size:11px;color:var(--gray-4);text-align:center;">${region ? `<span style="background:#EEF2FA;color:#2E4270;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;">${region}</span>` : ''}</td>
+      <td class="num" style="font-weight:600;">${fmt(x.amount)}</td>
+      <td>${memoInput}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">해당 내역이 없습니다.</td></tr>';
+}
+
+function applyBulkChange() {
+  const indices = window.currentTxFilterIndices || [];
+  if (!indices.length) { alert('검색/필터 결과가 없습니다.'); return; }
+
+  const newCat  = document.getElementById('bulk-cat-select').value;
+  const newSite = document.getElementById('bulk-site-select').value;
+
+  if (!newCat && !newSite) { alert('항목 또는 현장을 선택해주세요.'); return; }
+
+  const parts = [];
+  if (newCat)  parts.push(`항목 → [${newCat}]`);
+  if (newSite) parts.push(`현장 → [${newSite==='__미확인__'?'미확인':newSite}]`);
+
+  const ok = confirm(`현재 검색결과 ${indices.length}건에 대해\n${parts.join(', ')}\n\n일괄 적용할까요?`);
+  if (!ok) return;
+
+  indices.forEach(idx => {
+    if (idx < 0 || idx >= txData.length) return;
+    if (newCat)  txData[idx].cat = newCat;
+    if (newSite) txData[idx].site = (newSite === '__미확인__') ? '' : newSite;
+  });
+
+  save();
+  document.getElementById('bulk-cat-select').value = '';
+  document.getElementById('bulk-site-select').value = '';
+  refreshView();
+  alert(`${indices.length}건이 변경됐어요.`);
+}
+
+function updateTxCat(idx, newCat) {
+  if (idx < 0 || idx >= txData.length) return;
+  const storeName = txData[idx].store;
+  // 같은 가맹점명을 가진 모든 거래 찾기
+  const matches = txData.filter(x => x.store === storeName);
+
+  if (matches.length > 1) {
+    const ok = confirm(`"${storeName}" 가맹점이 총 ${matches.length}건 있어요.\n전부 [${newCat}]로 한꺼번에 변경할까요?\n\n(취소하면 이 건만 변경됩니다)`);
+    if (ok) {
+      matches.forEach(x => x.cat = newCat);
+    } else {
+      txData[idx].cat = newCat;
+    }
+  } else {
+    txData[idx].cat = newCat;
+  }
+  save();
+  refreshView();
+}
+
+function updateTxSite(idx, newSite) {
+  if (idx < 0 || idx >= txData.length) return;
+  const storeName = txData[idx].store;
+  const matches = txData.filter(x => x.store === storeName);
+
+  if (matches.length > 1) {
+    const ok = confirm(`"${storeName}" 가맹점이 총 ${matches.length}건 있어요.\n전부 [${newSite || '미확인'}] 현장으로 한꺼번에 변경할까요?\n\n(취소하면 이 건만 변경됩니다)`);
+    if (ok) {
+      matches.forEach(x => x.site = newSite);
+    } else {
+      txData[idx].site = newSite;
+    }
+  } else {
+    txData[idx].site = newSite;
+  }
+  save();
+  refreshView();
+}
+
+function updateTxMemo(idx, newMemo) {
+  if (idx < 0 || idx >= txData.length) return;
+  txData[idx].memo = newMemo.trim();
+  save();
+  // 메모만 바꿨으니 전체 리렌더 없이 배경색만 바꿈
+  const inputs = document.querySelectorAll('#tx-tbody input[type=text]');
+  inputs.forEach(inp => {
+    inp.style.background = inp.value ? '#FFFDE7' : 'var(--white)';
+  });
+}
+
+function filterTx() { renderTx(); }
+
+// ══════════════════ 내보내기 ══════════════════
+function exportCards() {
+  const wb = XLSX.utils.book_new();
+  const data = [['No','소지자','카드번호','카드사','종류','담당현장','상태','전소지자','메모']];
+  cards.forEach(c => data.push([c.id,c.holder,c.number,c.bank,c.type,c.site,c.status,c.prev,c.memo]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), '카드목록');
+  XLSX.writeFile(wb, '법인카드목록_' + new Date().toISOString().slice(0,10) + '.xlsx');
+}
+
+// ══════════════════ 보고서 ══════════════════
+function populateReportSelects() {
+  const months  = [...new Set(txData.map(x=>x.date.slice(0,7)))].sort().reverse();
+  const siteNames = [...new Set(txData.map(x=>x.site).filter(Boolean))].sort();
+  const holders = [...new Set(txData.map(x=>x.holder).filter(Boolean))].sort();
+
+  document.getElementById('rpt-month').innerHTML  = '<option value="">전체 기간</option>' + months.map(m=>`<option>${m}</option>`).join('');
+  document.getElementById('rpt-site').innerHTML   = '<option value="">전체 현장</option>' + siteNames.map(s=>`<option>${s}</option>`).join('');
+  document.getElementById('rpt-holder').innerHTML = '<option value="">전체 소지자</option>' + holders.map(h=>`<option>${h}</option>`).join('');
+}
+
+function renderReport() {
+  if (!txData.length) {
+    document.getElementById('report-body').innerHTML = '<div class="card"><div class="card-body"><div class="empty">명세서를 먼저 업로드해주세요.</div></div></div>';
+    return;
+  }
+
+  const mode    = document.getElementById('rpt-mode')?.value || 'holder';
+  const fMonth  = document.getElementById('rpt-month')?.value || '';
+  const fSite   = document.getElementById('rpt-site')?.value || '';
+  const fHolder = document.getElementById('rpt-holder')?.value || '';
+  const fmt     = n => n ? n.toLocaleString('ko-KR') : '-';
+  const cats    = ['식대','유류비','주차비','자재','기타경비'];
+
+  // 필터 적용
+  let data = txData.filter(x => {
+    if (fMonth  && !x.date.startsWith(fMonth)) return false;
+    if (fSite   && x.site   !== fSite)         return false;
+    if (fHolder && x.holder !== fHolder)        return false;
+    return true;
+  });
+
+  if (!data.length) {
+    document.getElementById('report-body').innerHTML = '<div class="card"><div class="card-body"><div class="empty">해당 조건의 데이터가 없습니다.</div></div></div>';
+    return;
+  }
+
+  // 기준축: 소지자별 or 현장별
+  const groupKey = mode === 'holder' ? 'holder' : 'site';
+  const groups   = [...new Set(data.map(x => x[groupKey] || '미확인'))].sort();
+
+  // 부제목
+  const subtitle = mode === 'holder' ? '카드 소지자별 현장·항목 경비 현황' : '현장별 소지자·항목 경비 현황';
+  const period   = fMonth || '전체 기간';
+
+  let html = '';
+
+  groups.forEach(group => {
+    const gData = data.filter(x => (x[groupKey] || '미확인') === group);
+    const total  = gData.reduce((s,x)=>s+x.amount,0);
+
+    // 소분류: 소지자별이면 현장별로, 현장별이면 소지자별로
+    const subKey  = mode === 'holder' ? 'site' : 'holder';
+    const subList = [...new Set(gData.map(x => x[subKey] || '미확인'))].sort();
+
+    html += `
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head">
+        <div>
+          <h3>${group}</h3>
+          <div style="font-size:11px;color:var(--gray-4);margin-top:2px;">${subtitle} · ${period}</div>
+        </div>
+        <div style="font-size:18px;font-weight:800;color:var(--navy);">${fmt(total)}원</div>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>${mode === 'holder' ? '현장' : '소지자'}</th>
+                ${cats.map(c=>`<th class="num">${c}</th>`).join('')}
+                <th class="num" style="background:var(--navy-light);font-weight:800;">합계</th>
+                <th class="num">건수</th>
+              </tr>
+            </thead>
+            <tbody>`;
+
+    subList.forEach(sub => {
+      const sData = gData.filter(x => (x[subKey]||'미확인') === sub);
+      const subTotal = sData.reduce((s,x)=>s+x.amount,0);
+      const subCnt   = sData.length;
+      html += `<tr>
+        <td style="font-weight:600;">${sub === '미확인' ? '<span style="background:#FDEDEB;color:#C0392B;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">⚠ 미확인</span>' : sub}</td>
+        ${cats.map(c => {
+          const amt = sData.filter(x=>x.cat===c).reduce((s,x)=>s+x.amount,0);
+          return `<td class="num" style="color:${amt?'inherit':'var(--gray-3)'};">${amt ? fmt(amt) : '-'}</td>`;
+        }).join('')}
+        <td class="num" style="font-weight:800;color:var(--navy);">${fmt(subTotal)}</td>
+        <td class="num" style="color:var(--gray-4);">${subCnt}</td>
+      </tr>`;
+    });
+
+    // 합계 행
+    html += `<tr style="background:var(--yellow-light);">
+      <td style="font-weight:800;">합  계</td>
+      ${cats.map(c => {
+        const amt = gData.filter(x=>x.cat===c).reduce((s,x)=>s+x.amount,0);
+        return `<td class="num" style="font-weight:700;">${amt ? fmt(amt) : '-'}</td>`;
+      }).join('')}
+      <td class="num" style="font-weight:800;color:var(--navy);">${fmt(total)}</td>
+      <td class="num" style="color:var(--gray-4);">${gData.length}</td>
+    </tr>`;
+
+    html += `</tbody></table></div>
+
+    <!-- 주요 가맹점 상세 -->
+    <div style="padding:12px 20px;border-top:1px solid var(--gray-2);">
+      <div style="font-size:11px;font-weight:700;color:var(--gray-4);margin-bottom:8px;">주요 가맹점</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+
+    const storeMap = {};
+    gData.forEach(x => {
+      if (!storeMap[x.store]) storeMap[x.store] = {cat:x.cat,amount:0,cnt:0};
+      storeMap[x.store].amount += x.amount;
+      storeMap[x.store].cnt++;
+    });
+    Object.entries(storeMap).sort((a,b)=>b[1].amount-a[1].amount).slice(0,8).forEach(([s,v]) => {
+      html += `<span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--gray-1);border:1px solid var(--border);">
+        <span class="badge cat-${v.cat}" style="margin-right:4px;">${v.cat}</span>${s} <strong>${fmt(v.amount)}</strong>원
+      </span>`;
+    });
+
+    html += `</div></div></div></div>`;
+  });
+
+  // 전체 총합 카드
+  const grandTotal = data.reduce((s,x)=>s+x.amount,0);
+  html = `
+  <div class="stat-grid" style="margin-bottom:16px;">
+    <div class="stat-card"><div class="label">전체 합계</div><div class="value" style="font-size:17px;">${fmt(grandTotal)}</div><div class="sub">원 · ${data.length}건</div></div>
+    ${cats.map(c => {
+      const amt = data.filter(x=>x.cat===c).reduce((s,x)=>s+x.amount,0);
+      return `<div class="stat-card"><div class="label">${c}</div><div class="value" style="font-size:16px;">${fmt(amt)}</div><div class="sub">원</div></div>`;
+    }).join('')}
+  </div>` + html;
+
+  document.getElementById('report-body').innerHTML = html;
+}
+
+function exportReport() {
+  if (!txData.length) { alert('데이터가 없습니다.'); return; }
+
+  const mode     = document.getElementById('rpt-mode')?.value || 'holder';
+  const fMonth   = document.getElementById('rpt-month')?.value || '';
+  const fSite    = document.getElementById('rpt-site')?.value || '';
+  const fHolder  = document.getElementById('rpt-holder')?.value || '';
+  const cats     = ['식대','유류비','주차비','자재','기타경비'];
+  const groupKey = mode === 'holder' ? 'holder' : 'site';
+  const subKey   = mode === 'holder' ? 'site'   : 'holder';
+  const subLabel = mode === 'holder' ? '현장'   : '소지자';
+  const NCOL = cats.length + 3; // sub/group label + cats + 합계 + 건수
+
+  let data = txData.filter(x => {
+    if (fMonth  && !x.date.startsWith(fMonth)) return false;
+    if (fSite   && x.site !== fSite)           return false;
+    if (fHolder && x.holder !== fHolder)       return false;
+    return true;
+  });
+  if (!data.length) { alert('해당 조건의 데이터가 없습니다.'); return; }
+
+  const groups     = [...new Set(data.map(x=>x[groupKey]||'미확인'))].sort();
+  const grandTotal = data.reduce((s,x)=>s+x.amount,0);
+  const period     = fMonth || '전체 기간';
+  const fmt        = n => (n||0).toLocaleString('ko-KR');
+  const sum = (arr,cat) => arr.filter(x=>x.cat===cat).reduce((s,x)=>s+x.amount,0);
+
+  // ── 색상 ──
+  const COL = {
+    navy:'1B2A4A', navyMid:'2E4270', navyLt:'EEF2FA',
+    yellow:'FFF2CC', blue:'DDEEFF', purple:'E8EAF6', mint:'E2EFDA', orange:'FCE4D6',
+    white:'FFFFFF', gray1:'F7F8FA', gray4:'6B7A92',
+    totalRow:'FFF9E6', unknownBg:'FDEDEB', unknownText:'C0392B',
+  };
+  const catBg = {'식대':COL.yellow,'유류비':COL.blue,'주차비':COL.purple,'자재':COL.mint,'기타경비':COL.orange};
+
+  function sc(v, {bg, bold=false, color='000000', align='left', sz=10, border=true}={}) {
+    const borders = border ? {
+      top:{style:'thin',color:{rgb:'CCCCCC'}}, bottom:{style:'thin',color:{rgb:'CCCCCC'}},
+      left:{style:'thin',color:{rgb:'CCCCCC'}}, right:{style:'thin',color:{rgb:'CCCCCC'}},
+    } : {};
+    const cell = {
+      v: v ?? '', t: typeof v === 'number' ? 'n' : 's',
+      s: { font:{bold, sz, color:{rgb:color}, name:'맑은 고딕'},
+           fill: bg ? {patternType:'solid', fgColor:{rgb:bg}} : {patternType:'none'},
+           alignment:{horizontal:align, vertical:'center'}, border: borders }
+    };
+    if (typeof v === 'number') cell.z = '#,##0';
+    return cell;
+  }
+
+  const headerRow = (bg) => [
+    sc(subLabel,{bg,bold:true,color:'FFFFFF',align:'center'}),
+    ...cats.map(c=>sc(c,{bg,bold:true,color:'FFFFFF',align:'center'})),
+    sc('합계',{bg,bold:true,color:'FFFFFF',align:'center'}),
+    sc('건수',{bg,bold:true,color:'FFFFFF',align:'center'}),
+  ];
+  const dataRowFor = (label, arr, {bg, bold=false, color='000000'}={}) => [
+    sc(label,{bg,bold,color,align:'left'}),
+    ...cats.map(c=>sc(sum(arr,c)||0,{bg,align:'right'})),
+    sc(arr.reduce((s,x)=>s+x.amount,0),{bg,bold:true,align:'right',color}),
+    sc(arr.length,{bg,align:'center',color:COL.gray4}),
+  ];
+
+  const wb = XLSX.utils.book_new();
+
+  // ════════ 그룹별 시트 ════════
+  groups.forEach(group => {
+    const gData   = data.filter(x=>(x[groupKey]||'미확인')===group);
+    const subList = [...new Set(gData.map(x=>x[subKey]||'미확인'))].sort();
+    const gTotal  = gData.reduce((s,x)=>s+x.amount,0);
+
+    const ws = {}; const merges = []; let R = 0;
+    const addRow = cells => { cells.forEach((c,C_) => { ws[XLSX.utils.encode_cell({r:R,c:C_})] = c; }); R++; };
+
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = sc(`${group} · 경비 현황`, {bg:COL.navy,bold:true,color:'FFFFFF',sz:13,border:false});
+    merges.push({s:{r:R,c:0},e:{r:R,c:NCOL-1}}); R++;
+
+    const condStr = [fMonth?`기간: ${period}`:'전체 기간', fSite?`현장: ${fSite}`:'', fHolder?`소지자: ${fHolder}`:''].filter(Boolean).join('   |   ');
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = sc(condStr, {bg:COL.gray1,color:COL.gray4,sz:9,border:false});
+    merges.push({s:{r:R,c:0},e:{r:R,c:NCOL-1}}); R++;
+    R++; // 빈행
+
+    // 요약 헤더 + 값 (전체합계 | 항목들 | 건수)
+    addRow([
+      sc('전체 합계',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+      ...cats.map(c=>sc(c,{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'})),
+      sc('건수',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+    ]);
+    addRow([
+      sc(gTotal,{bg:COL.yellow,bold:true,align:'right',sz:11}),
+      ...cats.map(c=>sc(sum(gData,c)||0,{bg:COL.yellow,align:'right'})),
+      sc(gData.length,{bg:COL.yellow,align:'center'}),
+    ]);
+    R++; // 빈행
+
+    // 현장(소지자)별 테이블
+    addRow(headerRow(COL.navy));
+    subList.forEach(sub => {
+      const sData = gData.filter(x=>(x[subKey]||'미확인')===sub);
+      const isUnknown = sub === '미확인';
+      addRow(dataRowFor(isUnknown?'⚠ 미확인':sub, sData, {
+        bg: isUnknown ? COL.unknownBg : COL.white,
+        bold: true,
+        color: isUnknown ? COL.unknownText : '000000',
+      }));
+    });
+    addRow(dataRowFor('합  계', gData, {bg:COL.totalRow, bold:true, color:'1B2A4A'}).map((c,i)=>{
+      if (i===0) c.s.alignment.horizontal = 'center';
+      return c;
+    }));
+
+    R++; // 빈행
+
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = sc('주요 가맹점', {bg:COL.navyLt,bold:true,color:COL.navyMid,border:false});
+    merges.push({s:{r:R,c:0},e:{r:R,c:NCOL-1}}); R++;
+
+    addRow([
+      sc('가맹점',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+      sc('항목',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+      sc('금액',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'right'}),
+      sc('건수',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+      sc('메모',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'left'}),
+      ...Array(NCOL-5).fill(0).map(()=>sc('',{bg:COL.navyMid,border:false})),
+    ]);
+
+    const storeMap = {};
+    gData.forEach(x => {
+      if (!storeMap[x.store]) storeMap[x.store] = {cat:x.cat, amount:0, cnt:0, memos:[]};
+      storeMap[x.store].amount += x.amount;
+      storeMap[x.store].cnt++;
+      if (x.memo) storeMap[x.store].memos.push(x.memo);
+    });
+    Object.entries(storeMap).sort((a,b)=>b[1].amount-a[1].amount).forEach(([s,v]) => {
+      const bg = catBg[v.cat] || COL.white;
+      addRow([
+        sc(s,{bg:COL.white}),
+        sc(v.cat,{bg,align:'center',sz:9}),
+        sc(v.amount,{bg:COL.white,align:'right'}),
+        sc(v.cnt,{bg:COL.white,align:'center',color:COL.gray4}),
+        sc(v.memos.join(' / '),{bg:v.memos.length?'#FFFDE7':COL.white, color:v.memos.length?'8a6800':COL.gray4}),
+        ...Array(NCOL-5).fill(0).map(()=>sc('',{border:false})),
+      ]);
+    });
+
+    ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:R,c:NCOL-1}});
+    ws['!merges'] = merges;
+    ws['!cols'] = [{wch:24}, ...Array(NCOL-1).fill({wch:13})];
+    ws['!rows'] = [{hpt:26},{hpt:16}];
+
+    XLSX.utils.book_append_sheet(wb, ws, group.slice(0,28));
+  });
+
+  // ════════ 종합요약 시트 ════════
+  const sw = {}; const smerges = []; let SR = 0;
+  const sadd = cells => { cells.forEach((c,C_)=>{ sw[XLSX.utils.encode_cell({r:SR,c:C_})]=c; }); SR++; };
+
+  sw[XLSX.utils.encode_cell({r:SR,c:0})] = sc('법인카드 경비 종합 현황', {bg:COL.navy,bold:true,color:'FFFFFF',sz:14,border:false});
+  smerges.push({s:{r:SR,c:0},e:{r:SR,c:NCOL-1}}); SR++;
+  sw[XLSX.utils.encode_cell({r:SR,c:0})] = sc(period, {bg:COL.gray1,color:COL.gray4,sz:9,border:false});
+  smerges.push({s:{r:SR,c:0},e:{r:SR,c:NCOL-1}}); SR++;
+  SR++;
+
+  sadd([
+    sc('전체 합계',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+    ...cats.map(c=>sc(c,{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'})),
+    sc('건수',{bg:COL.navyMid,bold:true,color:'FFFFFF',align:'center'}),
+  ]);
+  sadd([
+    sc(grandTotal,{bg:COL.yellow,bold:true,align:'right',sz:11}),
+    ...cats.map(c=>sc(sum(data,c),{bg:COL.yellow,align:'right'})),
+    sc(data.length,{bg:COL.yellow,align:'center'}),
+  ]);
+  SR++;
+
+  sadd(headerRow(COL.navy));
+  groups.forEach(group => {
+    const gData = data.filter(x=>(x[groupKey]||'미확인')===group);
+    const isUnknown = group === '미확인';
+    sadd(dataRowFor(isUnknown?'⚠ 미확인':group, gData, {
+      bg: isUnknown ? COL.unknownBg : undefined,
+      bold:true,
+      color: isUnknown ? COL.unknownText : '000000',
+    }));
+  });
+  sadd(dataRowFor('합  계', data, {bg:COL.totalRow, bold:true, color:'1B2A4A'}));
+
+  sw['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:SR,c:NCOL-1}});
+  sw['!merges'] = smerges;
+  sw['!cols'] = [{wch:20}, ...Array(NCOL-1).fill({wch:13})];
+  sw['!rows'] = [{hpt:28},{hpt:16}];
+
+  XLSX.utils.book_append_sheet(wb, sw, '종합요약');
+
+  XLSX.writeFile(wb, `경비보고서_${fMonth||'전체'}_${new Date().toISOString().slice(0,10)}.xlsx`, {cellStyles:true});
+}
+
+
+
+// ══════════════════ 확인서 내보내기 ══════════════════
+
+function copyClaudeRequest() {
+  const holder = document.getElementById('cf-holder')?.value || '';
+  const fromM  = document.getElementById('cf-from')?.value  || '';
+  const toM    = document.getElementById('cf-to')?.value    || '';
+
+  if (!holder) { alert('소지자를 먼저 선택해주세요.'); return; }
+
+  const period = (!fromM && !toM) ? '전체 기간'
+               : fromM === toM   ? fromM
+               : `${fromM} ~ ${toM}`;
+
+  const data = getConfirmData();
+  const total = data.reduce((s,x)=>s+x.amount,0);
+  const cardInfo = cards.find(c => c.holder === holder);
+  const cardNum  = cardInfo ? cardInfo.number : '';
+
+  const msg =
+`아래 첨부한 은행 카드 사용내역 파일로 확인서 만들어줘.
+
+• 카드 소지자: ${holder}
+• 대상 기간: ${period}
+• 카드번호: ${cardNum}
+• 건수: ${data.length}건 / 합계: ${total.toLocaleString('ko-KR')}원
+
+조건:
+- 취소 건 제외
+- 항목 자동분류 (식대/유류비/주차비/자재/기타경비)
+- 항목·현장명·영수증 칸에 드롭다운 적용
+- 소지자 작성칸(항목·현장명·사용목적·참석자·영수증)은 노란색
+- 경리팀 작성칸(No·날짜·가맹점명·금액)은 회색
+- 합계, 서명란 포함`;
+
+  const doCopy = () => {
+    const el = document.getElementById('copy-result');
+    if (el) { el.style.display='block'; setTimeout(()=>el.style.display='none',4000); }
+  };
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(msg).then(doCopy).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = msg; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); doCopy();
+    });
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = msg; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta); doCopy();
+  }
+}
+
+function populateConfirmSelects() {
+  const holders = [...new Set(txData.map(x=>x.holder).filter(Boolean))].sort();
+  const months  = [...new Set(txData.map(x=>x.date.slice(0,7)))].sort();
+
+  document.getElementById('cf-holder').innerHTML =
+    '<option value="">-- 소지자 선택 --</option>' +
+    holders.map(h=>`<option>${h}</option>`).join('');
+
+  const monthOpts = '<option value="">--</option>' + months.map(m=>`<option>${m}</option>`).join('');
+  document.getElementById('cf-from').innerHTML = monthOpts;
+  document.getElementById('cf-to').innerHTML   = monthOpts;
+
+  previewConfirm();
+}
+
+function getConfirmData() {
+  const holder = document.getElementById('cf-holder')?.value || '';
+  const fromM  = document.getElementById('cf-from')?.value  || '';
+  const toM    = document.getElementById('cf-to')?.value    || '';
+  if (!holder) return [];
+  return txData.filter(x => {
+    if (x.holder !== holder) return false;
+    const ym = x.date.slice(0,7);
+    if (fromM && ym < fromM) return false;
+    if (toM   && ym > toM)   return false;
+    return true;
+  }).sort((a,b) => a.date.localeCompare(b.date));
+}
+
+function previewConfirm() {
+  const data   = getConfirmData();
+  const holder = document.getElementById('cf-holder')?.value || '';
+  const fromM  = document.getElementById('cf-from')?.value  || '';
+  const toM    = document.getElementById('cf-to')?.value    || '';
+  const fmt    = n => n.toLocaleString('ko-KR');
+
+  const summaryEl = document.getElementById('cf-summary');
+  const summaryTxt = document.getElementById('cf-summary-text');
+  const countEl  = document.getElementById('cf-preview-count');
+
+  if (!holder || !data.length) {
+    document.getElementById('cf-preview-tbody').innerHTML =
+      '<tr><td colspan="8" class="empty">소지자와 기간을 선택하면 미리보기가 표시됩니다.</td></tr>';
+    if (summaryEl) summaryEl.style.display = 'none';
+    if (countEl) countEl.textContent = '';
+    return;
+  }
+
+  const total = data.reduce((s,x)=>s+x.amount,0);
+  const period = fromM===toM ? fromM : `${fromM} ~ ${toM}`;
+  if (summaryTxt) summaryTxt.innerHTML =
+    `<strong>${holder}</strong> · ${period}<br>` +
+    `총 <strong>${data.length}건</strong> · <strong>${fmt(total)}원</strong>`;
+  if (summaryEl) summaryEl.style.display = 'block';
+  if (countEl) countEl.textContent = `${data.length}건 · ${fmt(total)}원`;
+
+  const catBadge = cat => {
+    const colors = {'식대':'#FFF8E1;color:#8a6800','유류비':'#E3F2FD;color:#1a5276',
+      '주차비':'#E8EAF6;color:#4a235a','자재':'#E8F5EC;color:#1a6b3a','기타경비':'#FBE9E7;color:#7b2d00'};
+    const style = colors[cat] || '#F5F5F5;color:#555';
+    return `<span style="font-size:10px;padding:1px 6px;border-radius:3px;background:${style.split(';')[0].replace('background:','')};${style.split(';')[1]||''}">${cat}</span>`;
+  };
+
+  document.getElementById('cf-preview-tbody').innerHTML = data.map((x,i) => `
+    <tr>
+      <td class="center" style="font-size:11px;color:var(--gray-4);">${i+1}</td>
+      <td style="font-size:11px;white-space:nowrap;">${x.date}</td>
+      <td style="font-size:12px;">${x.store}</td>
+      <td class="num" style="font-size:12px;font-weight:600;">${fmt(x.amount)}</td>
+      <td class="center">${catBadge(x.cat)}</td>
+      <td style="background:#FFFDE7;font-size:11px;color:#aaa;">작성칸</td>
+      <td style="background:#FFFDE7;font-size:11px;color:#aaa;">작성칸</td>
+      <td style="background:#FFFDE7;font-size:11px;color:#aaa;">작성칸</td>
+    </tr>`).join('');
+}
+
+function exportConfirmXlsx() {
+  const data   = getConfirmData();
+  const holder = document.getElementById('cf-holder')?.value || '';
+  const fromM  = document.getElementById('cf-from')?.value  || '';
+  const toM    = document.getElementById('cf-to')?.value    || '';
+
+  if (!holder) { alert('소지자를 선택해주세요.'); return; }
+  if (!data.length) { alert('해당 조건의 거래 내역이 없습니다.'); return; }
+
+  const period  = (!fromM && !toM) ? '전체 기간' : fromM === toM ? fromM : `${fromM} ~ ${toM}`;
+  const cardNum = data[0]?.card || '';
+  const total   = data.reduce((s,x)=>s+x.amount,0);
+  const fmt     = n => n.toLocaleString('ko-KR');
+
+  // ── HTML 테이블로 스타일 적용 후 XLS 저장 ──
+  const S = {
+    navy:    'background:#1B2A4A;color:#fff;font-weight:bold;',
+    navyLt:  'background:#EEF2FA;color:#1B2A4A;',
+    yellow:  'background:#FFFDE7;',
+    yellowH: 'background:#FFF9C4;color:#1B2A4A;font-weight:bold;',
+    gray1:   'background:#F7F8FA;',
+    gray4:   'color:#757575;font-size:9pt;',
+    base:    'font-family:맑은 고딕,Arial;font-size:10pt;border:1px solid #ccc;',
+    num:     'text-align:right;',
+    center:  'text-align:center;',
+    left:    'text-align:left;',
+    bold:    'font-weight:bold;',
+    input:   'background:#FFFDE7;color:#888800;font-style:italic;',
+  };
+  const td = (val, style='') =>
+    `<td style="${S.base}${style}">${val??''}</td>`;
+
+  const catColors = {
+    '식대':'background:#FFF8E1;', '유류비':'background:#E3F2FD;',
+    '주차비':'background:#E8EAF6;', '자재':'background:#E8F5EC;', '기타경비':'background:#FBE9E7;'
+  };
+
+  let rows = '';
+  data.forEach((x,i) => {
+    const bg = i%2===0 ? S.gray1 : '';
+    const catStyle = S.yellow + (catColors[x.cat]||'') + 'color:#888800;font-size:9pt;text-align:center;';
+    rows += `<tr>
+      ${td(i+1,       bg+S.gray4+S.center)}
+      ${td(x.date,    bg+S.center+'font-size:9pt;')}
+      ${td(x.store,   bg+'font-size:9pt;')}
+      ${td(fmt(x.amount), bg+S.num+'font-size:9pt;')}
+      ${td(x.cat,     catStyle)}
+      ${td('',        S.yellow+'font-size:9pt;')}
+      ${td('',        S.yellow+'font-size:9pt;')}
+      ${td('',        S.yellow+'font-size:9pt;')}
+      ${td('',        S.yellow+S.center+'font-size:9pt;')}
+    </tr>`;
+  });
+
+  const totalStyle = S.navyLt+S.bold+'font-size:11pt;';
+  const html = `
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8">
+<style>
+  table { border-collapse:collapse; font-family:맑은 고딕,Arial; }
+  td, th { font-size:10pt; vertical-align:middle; padding:4px 8px; }
+</style>
+</head><body>
+<table>
+  <tr><td colspan="9" style="${S.base}${S.navy}font-size:14pt;text-align:center;height:34px;">법인카드 사용내역 확인서</td></tr>
+  <tr>
+    <td colspan="4" style="${S.base}${S.navyLt}font-size:10pt;">카드 소지자 : ${holder}&nbsp;&nbsp;&nbsp;대상 기간 : ${period}&nbsp;&nbsp;&nbsp;카드번호 : ${cardNum}</td>
+    <td colspan="5" style="${S.base}${S.yellowH}font-size:10pt;text-align:right;">★ 노란색 칸을 작성 후 회신해 주세요.</td>
+  </tr>
+  <tr>
+    <td colspan="4" style="${S.base}${S.gray1}${S.gray4}text-align:center;font-style:italic;">← 경리팀 작성 (수정 금지)</td>
+    <td colspan="5" style="${S.base}background:#FFF9C4;color:#B8860B;font-size:8pt;text-align:center;font-style:italic;">← 카드 소지자 직접 작성 ▼&nbsp;&nbsp;(항목·현장명 입력 필수)</td>
+  </tr>
+  <tr>
+    ${td('No',      S.navy+S.center+'width:40px;')}
+    ${td('날짜',    S.navy+S.center+'width:90px;')}
+    ${td('가맹점명', S.navy+'width:180px;')}
+    ${td('금액(원)', S.navy+S.num+'width:90px;')}
+    ${td('항목 ★',  S.yellowH+S.center+'width:90px;')}
+    ${td('현장명 ★',S.yellowH+'width:140px;')}
+    ${td('사용목적 ★',S.yellowH+'width:180px;')}
+    ${td('참석자',  S.yellowH+'width:120px;')}
+    ${td('영수증',  S.yellowH+S.center+'width:70px;')}
+  </tr>
+  ${rows}
+  <tr>
+    <td colspan="3" style="${S.base}${totalStyle}text-align:center;">합&nbsp;&nbsp;계</td>
+    ${td(fmt(total), totalStyle+S.num)}
+    <td colspan="5" style="${S.base}${S.navyLt}font-size:9pt;color:#757575;">총 ${data.length}건&nbsp;|&nbsp;작성 완료 후 경리팀으로 회신해 주세요.</td>
+  </tr>
+  <tr><td colspan="9" style="height:10px;border:none;"></td></tr>
+  <tr>
+    <td colspan="9" style="background:#1B2A4A;color:#ffffff;font-size:12pt;font-weight:bold;padding:10px 12px;border:none;letter-spacing:0.5px;">
+      ✏ 작성 안내
+    </td>
+  </tr>
+  <tr>
+    <td colspan="9" style="background:#FFF9C4;padding:12px 16px;border:1px solid #E0D060;font-size:11pt;line-height:2.0;">
+      <b>① 항목 (E열)</b> &nbsp;→&nbsp; 식대 / 유류비 / 주차비 / 자재 / 기타경비 중 해당 항목 입력<br>
+      <b>② 현장명 (F열)</b> &nbsp;→&nbsp; 해당 현장명 입력 (예: 인천사랑병원, 새로운교회, 본사 등)<br>
+      <b>③ 사용목적 (G열)</b> &nbsp;→&nbsp; 간결하게 입력 (예: 현장 점심식사, 자재 구매, 현장 이동 주유)<br>
+      <b>④ 참석자 (H열)</b> &nbsp;→&nbsp; 식대·간식 등 여럿이 함께 사용 시 참석자 성명 기재<br>
+      <b>⑤ 영수증 (I열)</b> &nbsp;→&nbsp; 제출 / 미제출 / 분실 중 입력
+    </td>
+  </tr>
+  <tr>
+    <td colspan="9" style="background:#FDEDEB;color:#C0392B;font-size:10pt;font-weight:bold;padding:8px 16px;border:1px solid #f5b7b1;">
+      ★ 표시 칸(항목·현장명·사용목적)은 반드시 작성하여 회신해 주세요.
+    </td>
+  </tr>
+</table>
+</body></html>`;
+
+  // XLSX로 저장 (SheetJS + 색상 스타일)
+  const wb2 = XLSX.utils.book_new();
+  const wsData = [];
+
+  // 헤더 행들
+  wsData.push(['법인카드 사용내역 확인서','','','','','','','','']);
+  wsData.push([`카드 소지자 : ${holder}     대상 기간 : ${period}     카드번호 : ${cardNum}`,'','','','','★ 노란색 칸을 작성 후 회신해 주세요.','','','']);
+  wsData.push(['← 경리팀 작성 (수정 금지)','','','','','← 카드 소지자 직접 작성 ▼','','','']);
+  wsData.push(['No','날짜','가맹점명','금액(원)','항목 ★','현장명 ★','사용목적 ★','참석자','영수증']);
+
+  // 데이터
+  data.forEach((x,i) => {
+    wsData.push([i+1, x.date, x.store, x.amount, x.cat, '', '', '', '']);
+  });
+
+  // 합계
+  wsData.push(['합  계','','',data.reduce((s,x)=>s+x.amount,0),`총 ${data.length}건 | 작성 완료 후 경리팀으로 회신해 주세요.`,'','','','']);
+  wsData.push([]);
+  wsData.push(['✏ 작성 안내','','','','','','','','']);
+  wsData.push(['① 항목(E열): 식대 / 유류비 / 주차비 / 자재 / 기타경비 중 해당 항목 입력','','','','','','','','']);
+  wsData.push(['② 현장명(F열): 해당 현장명 입력 (예: 인천사랑병원, 새로운교회, 본사 등)','','','','','','','','']);
+  wsData.push(['③ 사용목적(G열): 간결하게 입력 (예: 현장 점심식사, 자재 구매, 현장 이동 주유)','','','','','','','','']);
+  wsData.push(['④ 참석자(H열): 식대·간식 등 여럿이 함께 사용 시 참석자 성명 기재','','','','','','','','']);
+  wsData.push(['⑤ 영수증(I열): 제출 / 미제출 / 분실 중 입력','','','','','','','','']);
+  wsData.push(['★ 항목·현장명·사용목적은 반드시 작성하여 회신해 주세요.','','','','','','','','']);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(wsData);
+
+  // 열 너비
+  ws2['!cols'] = [{wch:5},{wch:12},{wch:24},{wch:13},{wch:14},{wch:20},{wch:24},{wch:18},{wch:11}];
+
+  // 병합
+  const R_TOTAL = 4 + data.length;
+  ws2['!merges'] = [
+    {s:{r:0,c:0},e:{r:0,c:8}},
+    {s:{r:1,c:0},e:{r:1,c:4}}, {s:{r:1,c:5},e:{r:1,c:8}},
+    {s:{r:2,c:0},e:{r:2,c:4}}, {s:{r:2,c:5},e:{r:2,c:8}},
+    {s:{r:R_TOTAL,c:0},e:{r:R_TOTAL,c:2}},
+    {s:{r:R_TOTAL,c:4},e:{r:R_TOTAL,c:8}},
+    // 작성안내 행 병합
+    {s:{r:R_TOTAL+2,c:0},e:{r:R_TOTAL+2,c:8}},
+    {s:{r:R_TOTAL+3,c:0},e:{r:R_TOTAL+3,c:8}},
+    {s:{r:R_TOTAL+4,c:0},e:{r:R_TOTAL+4,c:8}},
+    {s:{r:R_TOTAL+5,c:0},e:{r:R_TOTAL+5,c:8}},
+    {s:{r:R_TOTAL+6,c:0},e:{r:R_TOTAL+6,c:8}},
+    {s:{r:R_TOTAL+7,c:0},e:{r:R_TOTAL+7,c:8}},
+    {s:{r:R_TOTAL+8,c:0},e:{r:R_TOTAL+8,c:8}},
+  ];
+
+  // 행 높이 - 작성안내 행 높게
+  ws2['!rows'] = [
+    {hpt:30},{hpt:20},{hpt:14},{hpt:22},
+    ...Array(data.length).fill({hpt:20}),
+    {hpt:22},  // 합계
+    {hpt:8},   // 빈행
+    {hpt:22},  // 작성안내 제목
+    {hpt:18},{hpt:18},{hpt:18},{hpt:18},{hpt:18}, // 안내 항목들
+    {hpt:22},  // 필수 작성 강조
+  ];
+
+  const fname = `${holder}_카드사용확인서_${period.replace(' ~ ','~').replace(/-/g,'')}.xlsx`;
+  XLSX.utils.book_append_sheet(wb2, ws2, '카드사용 확인서');
+
+  // ── 드롭다운: SheetJS로 xlsx 바이너리 생성 후 JSZip으로 XML 직접 주입 ──
+  const xlsxBin = XLSX.write(wb2, { bookType:'xlsx', type:'array' });
+
+  // JSZip 로드 (없으면 동적 로드)
+  function injectDropdownsAndSave(zipLib) {
+    zipLib.loadAsync(xlsxBin).then(zip => {
+      const sheetPath = 'xl/worksheets/sheet1.xml';
+      return zip.file(sheetPath).async('string').then(xml => {
+        // 데이터 행 범위: E5:E{R_TOTAL} 와 I5:I{R_TOTAL} (1-based)
+        const rowStart = 5;
+        const rowEnd   = R_TOTAL; // R_TOTAL = 4 + data.length (0-based index), 1-based = R_TOTAL+1... 아래서 보정
+        const lastRow  = 4 + data.length; // 1-based: 데이터 마지막 행
+        const dvXml = `<dataValidations count="2">` +
+          `<dataValidation type="list" allowBlank="1" showDropDown="0" showErrorMessage="1" errorTitle="입력 오류" error="목록에서 선택해주세요." sqref="E${rowStart}:E${lastRow}">` +
+          `<formula1>&quot;식대,유류비,주차비,자재,기타경비&quot;</formula1></dataValidation>` +
+          `<dataValidation type="list" allowBlank="1" showDropDown="0" showErrorMessage="1" errorTitle="입력 오류" error="목록에서 선택해주세요." sqref="I${rowStart}:I${lastRow}">` +
+          `<formula1>&quot;제출,미제출,분실&quot;</formula1></dataValidation>` +
+          `</dataValidations>`;
+
+        // </sheetData> 또는 </worksheet> 바로 앞에 삽입
+        let newXml;
+        if (xml.includes('<dataValidations')) {
+          // 이미 있으면 교체
+          newXml = xml.replace(/<dataValidations[\s\S]*?<\/dataValidations>/, dvXml);
+        } else if (xml.includes('</sheetData>')) {
+          newXml = xml.replace('</sheetData>', '</sheetData>' + dvXml);
+        } else {
+          newXml = xml.replace('</worksheet>', dvXml + '</worksheet>');
+        }
+        zip.file(sheetPath, newXml);
+        return zip.generateAsync({ type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      });
+    }).then(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fname; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => alert(`✓ "${fname}" 저장됐어요!\n항목(E열)과 영수증(I열)에 드롭다운이 포함되어 있어요.`), 300);
+    });
+  }
+
+  if (typeof JSZip !== 'undefined') {
+    injectDropdownsAndSave(new JSZip());
+  } else {
+    // JSZip 동적 로드
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    s.onload = () => injectDropdownsAndSave(new JSZip());
+    s.onerror = () => {
+      // fallback: 드롭다운 없이 저장
+      XLSX.writeFile(wb2, fname);
+      alert(`✓ "${fname}" 저장됐어요!\n(드롭다운 없이 저장됨 — JSZip 로드 실패)`);
+    };
+    document.head.appendChild(s);
+  }
+}
+
+
+// ══════════════════ Firebase 확인 데이터 ══════════════════
+
+const CONFIRM_PAGE_URL = 'https://okayone126.github.io/jangsu-card/카드확인서_입력.html';
+
+// 현장 목록을 Firebase에 동기화
+async function fbSyncSites() {
+  if (!sites || sites.length === 0) { alert('현장 목록이 없습니다.'); return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = '⏳ 동기화 중...';
+  try {
+    const siteNames = sites.map(s => s.name).filter(Boolean);
+    await _db.collection('meta').doc('sites').set({
+      names: siteNames,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    alert(`✅ ${siteNames.length}개 현장이 Firebase에 동기화됐습니다.\n소지자 링크에서 드롭다운으로 선택 가능합니다.`);
+  } catch(e) {
+    alert('동기화 오류: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '☁️ Firebase 동기화';
+  }
+}
+
+let _fbEditDoc = null; // 현재 수정 중인 문서 {id, data}
+
+// 선택된 소지자의 개인 링크를 생성해 복사 UI 표시
+async function fbSendLink() {
+  const sel = document.getElementById('cf-holder');
+  const holder = sel ? sel.value : '';
+  if (!holder) { alert('먼저 소지자를 선택하세요.'); return; }
+
+  // 종료월 선택값 기준으로 연월 결정 (없으면 현재 월)
+  const cfTo = document.getElementById('cf-to')?.value || '';
+  const ym = cfTo || (function() {
+    const now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  })();
+
+  // 해당 소지자의 거래 내역 추출 (해당 월 전체) — 관리앱에서 이미 입력된 cat/site 포함
+  const holderTxs = txData
+    .filter(t => t.holder === holder && (t.date || '').startsWith(ym))
+    .map(t => ({
+      date: t.date || '',
+      store: t.store || t.merchant || '',
+      amount: Number(t.amount) || 0,
+      cat: t.cat || '',
+      site: t.site || '',
+      purpose: t.purpose || '',
+      attendees: t.attendees || ''
+    }));
+
+  if (holderTxs.length === 0) {
+    alert(holder + '님의 ' + ym + ' 거래 내역이 없습니다.');
+    return;
+  }
+
+  const btn = document.querySelector('button[onclick="fbSendLink()"]');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 준비 중...'; }
+
+  try {
+    const docId = ym + '_' + holder;
+    const docRef = _db.collection('confirmRequests').doc(docId);
+    const existing = await docRef.get();
+
+    if (!existing.exists) {
+      // 최초 생성
+      await docRef.set({
+        holder, period: ym,
+        transactions: holderTxs,
+        submitted: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } else {
+      // 문서 이미 존재 → 기존 입력값 보존 + 새 거래 추가 + submitted 리셋
+      const existingTxs = existing.data().transactions || [];
+      const existingKeys = new Set(existingTxs.map(t => t.date+'|'+t.store+'|'+t.amount));
+      const newTxs = holderTxs.filter(t => !existingKeys.has(t.date+'|'+t.store+'|'+t.amount));
+      // 새 거래는 빈칸으로 추가, 기존 거래는 입력값 유지
+      const merged = [...existingTxs, ...newTxs].sort((a,b) => a.date > b.date ? 1 : -1);
+      await docRef.update({
+        transactions: merged,
+        submitted: false,  // 미작성 항목 있을 수 있으니 항상 재작성 가능하게
+        lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      if (newTxs.length > 0) {
+        alert(`새 거래 ${newTxs.length}건을 추가했습니다. 기존 입력값은 유지됩니다.`);
+      } else {
+        alert('새로 추가된 거래는 없습니다.\n미작성 항목이 있으면 소지자가 같은 링크로 이어서 작성할 수 있습니다.');
+      }
+    }
+
+    const url = CONFIRM_PAGE_URL + '?id=' + encodeURIComponent(docId);
+    document.getElementById('fb-link-url').value = url;
+    document.getElementById('fb-link-result').style.display = '';
+    document.getElementById('fb-link-copied').style.display = 'none';
+  } catch(e) {
+    alert('링크 생성 중 오류가 발생했습니다: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📤 선택 소지자 링크 준비'; }
+  }
+}
+
+function fbCopyLink() {
+  const inp = document.getElementById('fb-link-url');
+  inp.select();
+  inp.setSelectionRange(0, 99999);
+  navigator.clipboard.writeText(inp.value).catch(() => document.execCommand('copy'));
+  const notice = document.getElementById('fb-link-copied');
+  notice.style.display = '';
+  setTimeout(() => { notice.style.display = 'none'; }, 2000);
+}
+
+async function fbLoadAll() {
+  const statusEl = document.getElementById('fb-status');
+  const listEl   = document.getElementById('fb-list');
+  const tbody    = document.getElementById('fb-tbody');
+  statusEl.textContent = '불러오는 중...';
+  statusEl.style.display = 'block';
+  listEl.style.display = 'none';
+
+  try {
+    const snap = await _db.collection('confirmRequests').get();
+    if (snap.empty) {
+      statusEl.textContent = '아직 제출된 데이터가 없습니다.';
+      return;
+    }
+
+    const rows = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      rows.push({ id: doc.id, data: d });
+    });
+    rows.sort((a,b) => a.id.localeCompare(b.id));
+
+    tbody.innerHTML = rows.map(r => {
+      const d = r.data;
+      const txList = d.transactions || [];
+      const filled = txList.filter(t => t.cat || t.site || t.purpose).length;
+      const submitted = d.submitted ? '<span style="color:var(--green);font-weight:700;">✓ 제출</span>' : '<span style="color:var(--gray-3);">미제출</span>';
+      return `<tr>
+        <td>${d.holder || r.id}</td>
+        <td style="font-size:11px;color:var(--gray-4);">${r.id}</td>
+        <td class="center">${txList.length}건</td>
+        <td class="center">${submitted}</td>
+        <td class="center">
+          <button class="btn btn-sm" style="background:var(--accent);color:#fff;font-size:11px;"
+            onclick='fbOpenEdit(${JSON.stringify(r)})'>수정</button>
+          <button class="btn btn-sm" style="background:var(--green);color:#fff;font-size:11px;margin-left:4px;"
+            onclick='fbApplyToTxData(${JSON.stringify(r.id)})'>반영</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    statusEl.style.display = 'none';
+    listEl.style.display = 'block';
+  } catch(e) {
+    statusEl.textContent = '오류: ' + e.message;
+  }
+}
+
+function fbOpenEdit(row) {
+  _fbEditDoc = row;
+  const d = row.data;
+  const txList = d.transactions || [];
+  document.getElementById('fb-edit-title').textContent =
+    `확인 데이터 수정 — ${d.holder || row.id} (${row.id})`;
+
+  const CAT_OPTIONS = ['','식대','유류비','주차비','자재','기타경비']
+    .map(v => `<option value="${v}">${v||'-- 선택 --'}</option>`).join('');
+
+  document.getElementById('fb-edit-tbody').innerHTML = txList.map((t, i) => `
+    <tr>
+      <td>${t.date||''}</td>
+      <td style="font-size:12px;">${t.store||''}</td>
+      <td class="num">${(t.amount||0).toLocaleString('ko-KR')}</td>
+      <td>
+        <select data-idx="${i}" data-field="cat"
+          style="width:100%;padding:4px;border:1px solid var(--border);border-radius:4px;font-size:12px;">
+          ${CAT_OPTIONS.replace(`value="${t.cat||''}"`, `value="${t.cat||''}" selected`)}
+        </select>
+      </td>
+      <td><input type="text" data-idx="${i}" data-field="site" value="${t.site||''}"
+        style="width:100%;padding:4px;border:1px solid var(--border);border-radius:4px;font-size:12px;"></td>
+      <td><input type="text" data-idx="${i}" data-field="purpose" value="${t.purpose||''}"
+        style="width:100%;padding:4px;border:1px solid var(--border);border-radius:4px;font-size:12px;"></td>
+      <td><input type="text" data-idx="${i}" data-field="attendees" value="${t.attendees||''}"
+        style="width:100%;padding:4px;border:1px solid var(--border);border-radius:4px;font-size:12px;"></td>
+    </tr>`).join('');
+
+  document.getElementById('fb-edit-modal').style.display = 'flex';
+}
+
+function closeFbEditModal() {
+  document.getElementById('fb-edit-modal').style.display = 'none';
+  _fbEditDoc = null;
+}
+
+async function fbSaveEdit() {
+  if (!_fbEditDoc) return;
+  const txList = [...(_fbEditDoc.data.transactions || [])];
+
+  // 모달에서 수정된 값 수집
+  document.querySelectorAll('#fb-edit-tbody [data-idx]').forEach(el => {
+    const i = parseInt(el.dataset.idx);
+    const f = el.dataset.field;
+    txList[i] = { ...txList[i], [f]: el.value };
+  });
+
+  try {
+    await _db.collection('confirmRequests').doc(_fbEditDoc.id).update({
+      transactions: txList
+    });
+
+    // txData에도 반영
+    const holder = _fbEditDoc.data.holder;
+    let changed = 0;
+    txList.forEach(t => {
+      const idx = txData.findIndex(x =>
+        x.holder === holder && x.date === t.date && x.store === t.store && x.amount === t.amount
+      );
+      if (idx !== -1) {
+        if (t.cat)       txData[idx].cat       = t.cat;
+        if (t.site)      txData[idx].site      = t.site;
+        if (t.purpose)   txData[idx].purpose   = t.purpose;
+        if (t.attendees) txData[idx].attendees = t.attendees;
+        changed++;
+      }
+    });
+    save();
+    refreshView();
+
+    closeFbEditModal();
+    alert(`✅ Firebase 저장 완료!\ntxData에 ${changed}건 반영됐습니다.`);
+    fbLoadAll();
+  } catch(e) {
+    alert('저장 오류: ' + e.message);
+  }
+}
+
+async function fbApplyToTxData(docId) {
+  try {
+    const doc = await _db.collection('confirmRequests').doc(docId).get();
+    if (!doc.exists) { alert('문서를 찾을 수 없습니다.'); return; }
+    const d = doc.data();
+    const txList = d.transactions || [];
+    const holder = d.holder;
+    let changed = 0;
+
+    txList.forEach(t => {
+      if (!t.cat && !t.site && !t.purpose) return; // 입력 없으면 skip
+      const idx = txData.findIndex(x =>
+        x.holder === holder && x.date === t.date && x.store === t.store && x.amount === t.amount
+      );
+      if (idx !== -1) {
+        if (t.cat)       txData[idx].cat       = t.cat;
+        if (t.site)      txData[idx].site      = t.site;
+        if (t.purpose)   txData[idx].purpose   = t.purpose;
+        if (t.attendees) txData[idx].attendees = t.attendees;
+        changed++;
+      }
+    });
+    save();
+    refreshView();
+    alert(`✅ ${holder} 데이터 ${changed}건을 txData에 반영했습니다.`);
+  } catch(e) {
+    alert('오류: ' + e.message);
+  }
+}
+
+function exportAnalysis() {
+  if (!txData.length) { alert('내보낼 데이터가 없습니다.'); return; }
+  const data = getFilteredTx();
+  const wb = XLSX.utils.book_new();
+  const rows = [['날짜','소지자','가맹점','항목','현장','금액','메모']];
+  data.forEach(x => rows.push([x.date, x.holder||'', x.store, x.cat, x.site||'미확인', x.amount, x.memo||'']));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '거래내역');
+  XLSX.writeFile(wb, '법인카드_경비내역_' + new Date().toISOString().slice(0,10) + '.xlsx');
+}
+
+function printReport() {
+  renderReport();
+  setTimeout(() => window.print(), 300);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════ 초기화 ══════════════════
+// 초기 정렬 아이콘 표시 (기본: 상태순 ▲ = 사용중 먼저)
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('sort-icon-status');
+  if (el) el.textContent = '▲';
+});
+renderCards();
+renderCardStats();
+populateSelects();
+renderUploadList();
+refreshView();
+document.getElementById('last-updated').textContent = '최종 수정: ' + new Date().toLocaleString('ko-KR');
+</script>
+</body>
+</html>
